@@ -10,6 +10,9 @@ typedef enum { MOOD_HOSTILE, MOOD_COOL, MOOD_NEUTRAL, MOOD_FRIENDLY, MOOD_ALLY }
 #define HOSTILE_BELOW -2
 
 int  ties_feeling(const Game *g, int player, int about);        // what a rival thinks of someone
+int  ties_bond(const Game *g, int player, int about);           // the same, but for the fear that they will win
+bool ties_feared(const Game *g, int about);                     // close to winning, so nobody likes it
+int  ties_doubt(const Game *g, int player, int about);          // how much of its fear counts, of FRIENDLY_FROM: none for a friend
 Mood ties_mood(const Game *g, int player, int about);
 const char *ties_reason(const Game *g, int player, int about);  // what matters most in it, as a sentence
 void ties_warm(Game *g, int player, int about, int by);         // something was done that they will remember for a while

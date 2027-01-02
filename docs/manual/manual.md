@@ -37,7 +37,7 @@ Hold every capital, yours too: the first city of each people.
 Learn {LAUNCH_TECH} and build a Launch Site. Then any of your cities can make the three parts of a ship: the Engine ({ENGINE_TECH}), Guidance ({GUIDANCE_TECH}) and Life Support ({LIFE_TECH}). Each takes {PART_COST} production, and nothing can hurry it. With the third part the ship leaves, and you win when it arrives {SHIP_TURNS} turns later. Lose the city with the Launch Site before that, and it is all lost. See *Stopping a winner*. All but your friends come to stop you.
 
 ## The Trade League
-Learn {LEAGUE_TECH}, and have open trade offices in {LEAGUE_PERCENT}% of all foreign cities, but at least {LEAGUE_LEAST}. Lead for {LEAGUE_TURNS} turns in all, and you win. War shuts offices until there is peace. If that costs you the lead, you lose a turn of it every {LEAGUE_FADES}. After {LEAGUE_NEAR} turns others go to war for that. See *Caravans*.
+Learn {LEAGUE_TECH}, and have open trade offices in {LEAGUE_PERCENT}% of all foreign cities, but at least {LEAGUE_LEAST}. Lead for {LEAGUE_TURNS} turns in all, and you win. War shuts offices until there is peace. If that costs you the lead, you lose a turn of it every {LEAGUE_FADES}. After {LEAGUE_NEAR} turns, all but friends may attack. See *Caravans*.
 
 ## Score
 If nobody has won by turn {LAST_TURN}, the best score wins: 2 points a person, 1 a tile, {TECH_SCORE} a technology. Z then shows the history.
@@ -436,7 +436,7 @@ You are at peace with everyone you meet. For {TRUCE_TURNS} turns after that, or 
 - **Ask to join a war.** They may, if you are strong together.
 - **Declare war.** On anyone, once the treaty has run out.
 
-**Feelings** run from hostile to friendly, and differ in every game. Gifts and a shared enemy help. Attacks, refusals, an army near their cities, or a new city less than {CROWD_TILES} tiles from theirs all hurt, and so does being close to winning. *Someone friendly never attacks you.*
+**Feelings** differ in every game. Gifts and a shared enemy help. Attacks, refusals, an army near their cities, or a new city less than {CROWD_TILES} tiles from theirs hurt. *Someone friendly never attacks you,* even when you are about to win. Others will.
 
 **A demand for gold** often comes before war. Pay for a new treaty, or risk it. They may not dare if you look strong. Ashfolk never ask.
 

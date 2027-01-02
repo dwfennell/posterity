@@ -270,15 +270,34 @@ static void allies_stand_together(void)
     CHECK(!ties_allied(&g, 0, 1) && g.players[0].since[1] == 0 && !war_allowed(&g, 1, 0));
 }
 
+// Fear of a winner never undoes a friendship, and weighs less on those who like you a little.
+static void fear_spares_friends(void)
+{
+    int before = 99;
+    for (int bond = 0; bond <= 7; bond++) {
+        feels(0);
+        while (ties_bond(&g, 1, 0) != bond) { g.seed++; ties_warm(&g, 1, 0, ties_bond(&g, 1, 0) < bond ? 1 : -1); }
+        int calm = ties_feeling(&g, 1, 0);
+        CHECK(calm == bond && !ties_feared(&g, 0));
+        city_add(&g.cities[0], B_LAUNCH);
+        CHECK(ties_feared(&g, 0));
+        int drop = calm - ties_feeling(&g, 1, 0);
+        CHECK_MSG(bond >= FRIENDLY_FROM ? drop == 0 : drop > 0 && drop < before, "liked %d: %d less", bond, drop);
+        before = drop;
+        CHECK_MSG((ties_mood(&g, 1, 0) == MOOD_FRIENDLY) == (bond >= FRIENDLY_FROM), "liked %d", bond);
+        CHECK_MSG(!ai_accepts_ally(&g, 1, 0), "nobody helps another to win");
+    }
+}
+
 // However strong it is, and even when you are about to win.
 static void friends_never_attack(void)
 {
     for (int friendly = 0; friendly < 2; friendly++) {
         feels(0);
         for (int i = 0; i < 8; i++) put(U_SWORDSMAN, 1, 14 + i, 32);
+        while ((ties_feeling(&g, 1, 0) >= FRIENDLY_FROM) != friendly) { g.seed++; ties_warm(&g, 1, 0, friendly ? 1 : -1); }
         city_add(&g.cities[0], B_LAUNCH);
         g.players[0].techs |= 1u << K_INDUSTRY;
-        while ((ties_feeling(&g, 1, 0) >= FRIENDLY_FROM) != friendly) { g.seed++; ties_warm(&g, 1, 0, friendly ? 1 : -1); }
         ties_warm(&g, 2, 0, 15);
         CHECK((ties_feeling(&g, 1, 0) >= FRIENDLY_FROM) == friendly);
         for (int i = 0; i < 3; i++) game_end_turn(&g);
@@ -573,7 +592,7 @@ int main(void)
     RUN(who_is_losing_takes_peace_for_nothing); RUN(a_friend_joins_a_war); RUN(friends_have_reasons_to_refuse); RUN(words_fit_in_the_talk); RUN(one_war_at_a_time);
     RUN(only_asks_what_makes_sense); RUN(asking_is_free); RUN(a_rival_has_a_card);
     RUN(rivals_drop_a_quarrel_to_stop_a_ship); RUN(a_long_peace_does_not_last);
-    RUN(gifts_win_friends); RUN(leaders_remember); RUN(war_comes_with_a_reason); RUN(borders_make_wars); RUN(allies_stand_together); RUN(friends_never_attack); RUN(gold_or_war); RUN(a_captured_capital_keeps_its_star); RUN(raiders_do_not_ask); RUN(a_league_leader_is_not_asked_for_gold); RUN(no_war_against_a_friend); RUN(a_gift_that_changes_nothing_is_not_taken); RUN(settling_too_close_annoys); RUN(the_warning_fits);
+    RUN(gifts_win_friends); RUN(leaders_remember); RUN(war_comes_with_a_reason); RUN(borders_make_wars); RUN(allies_stand_together); RUN(fear_spares_friends); RUN(friends_never_attack); RUN(gold_or_war); RUN(a_captured_capital_keeps_its_star); RUN(raiders_do_not_ask); RUN(a_league_leader_is_not_asked_for_gold); RUN(no_war_against_a_friend); RUN(a_gift_that_changes_nothing_is_not_taken); RUN(settling_too_close_annoys); RUN(the_warning_fits);
     RUN(a_rival_may_offer_an_alliance); RUN(feelings_differ_and_fade);
     return FINISH();
 }

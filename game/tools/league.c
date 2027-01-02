@@ -9,6 +9,7 @@
 #include "../src/rules/map.h"
 #include "../src/rules/players.h"
 #include "../src/rules/rules.h"
+#include "../src/rules/ties.h"
 #include "../src/rules/units.h"
 
 static int by_size(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
@@ -27,6 +28,8 @@ int main(int argc, char **argv)
     static int ruled[GOVERNMENTS], ruled_won[GOVERNMENTS], changes;
     static int stood[WONDERS], theirs[WONDERS];
     static long made[256], shots, fights, won, captures, wars, peaces, broke, dead, won_by[UNIT_TYPES], fought_by[UNIT_TYPES];
+    static int8_t bond[MAX_PLAYERS][MAX_PLAYERS];
+    long turned = 0, feared = 0, ganged = 0, alone = 0;       // wars on a friend; turns of someone close to winning, how many of them with everybody against them, or nobody
     static int forts[20000], castles[20000];
     int big = 0, tech_turn[TECHS] = {0}, learned[TECHS] = {0};
     for (int n = 0; n < games; n++) {
@@ -34,7 +37,14 @@ int main(int argc, char **argv)
         map_regions(&g, true, land);
         g.players[0].human = 0;
         while (!g.win_kind) {
+            for (int a = 0; a < players; a++) for (int b = 0; b < players; b++) bond[a][b] = ties_bond(&g, a, b);
             game_end_turn(&g);
+            for (int a = 0; a < players; a++) {
+                if (!g.players[a].alive || !ties_feared(&g, a)) continue;
+                int others = 0, foes = 0;
+                for (int b = 0; b < players; b++) if (b != a && g.players[b].alive) others++, foes += at_war(&g, a, b);
+                if (others > 1) feared++, ganged += foes == others, alone += !foes;
+            }
             for (int i = 0; i < g.event_count; i++) {
                 const Event *e = &g.events[i];
                 if (e->kind == EVENT_BUILT) made[e->what]++;
@@ -47,6 +57,7 @@ int main(int argc, char **argv)
                 }
                 sunk += (e->kind == EVENT_FIGHT || e->kind == EVENT_SHOT) && e->extra && e->foe != NOBODY && unit_is_boat(e->foe);
                 wars += e->kind == EVENT_WAR;
+                turned += e->kind == EVENT_WAR && !e->extra && bond[e->who][e->other] >= FRIENDLY_FROM;
                 peaces += e->kind == EVENT_PEACE;
                 broke += e->kind == EVENT_BROKE;
                 dead += e->kind == EVENT_DESTROYED;
@@ -94,7 +105,7 @@ int main(int argc, char **argv)
     for (int c = 0; c < 4; c++)
         printf("turn %3d: %d cities, %d people, %d techs each   leader holds %d%%\n", c * 50 + 50, middle(cities[c], count[c]), middle(people[c], count[c]), middle(tech[c], count[c]), middle(share[c], games));
     printf("large cities at turn 150: median %d tiles\n", middle(biggest, big));
-    printf("each game: %.1f wars  %.1f peaces  %.1f fights (%.0f%% won)  %.1f shots  %.1f captures  %.1f destroyed  %.1f broke\nwins:", (double)wars / games, (double)peaces / games, (double)fights / games, fights ? 100.0 * won / fights : 0, (double)shots / games, (double)captures / games, (double)dead / games, (double)broke / games);
+    printf("each game: %.1f wars  %.1f peaces  %.1f fights (%.0f%% won)  %.1f shots  %.1f captures  %.1f destroyed  %.1f broke  %.2f turned on a friend  %.1f turns near winning  %.1f ganged up on  %.1f left alone\nwins:", (double)wars / games, (double)peaces / games, (double)fights / games, fights ? 100.0 * won / fights : 0, (double)shots / games, (double)captures / games, (double)dead / games, (double)broke / games, (double)turned / games, (double)feared / games, (double)ganged / games, (double)alone / games);
     for (int i = 0; i < PEOPLES; i++) printf("  %s %.0f%%", PEOPLE[i].name, played[i] ? 100.0 * wins[i] / played[i] : 0);
     printf("\nseats:");
     for (int p = 0; p < players; p++) printf(" %d", seat[p]);

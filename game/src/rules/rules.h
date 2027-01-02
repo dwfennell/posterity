@@ -328,7 +328,7 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #define LEAGUE_TECH K_ECONOMICS
 #define LEAGUE_NEAR 3               // turns in the lead before the others act
 #ifndef LEAGUE_PERCENT
-#define LEAGUE_PERCENT 45
+#define LEAGUE_PERCENT 55
 #endif
 #ifndef LEAGUE_LEAST
 #define LEAGUE_LEAST 5              // offices, however few cities there are

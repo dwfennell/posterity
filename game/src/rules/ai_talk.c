@@ -153,7 +153,7 @@ static int wish_for_war(const Game *g, int other, WarCause *why)
     int parts[CAUSES] = {
         [CAUSE_BORDER] = (border < BORDER_MOST ? border : BORDER_MOST) * BORDER_WISH, [CAUSE_ROOM] = ai.sites ? 0 : ROOM_WISH,
         [CAUSE_GRUDGE] = old_scores(g, me, other) - feeling * FEELING_WISH, [CAUSE_WEAK] = (ratio - 100) / 3,
-        [CAUSE_FEAR] = menace(g, other) + alarm, [CAUSE_CAPITALS] = greed};
+        [CAUSE_FEAR] = (menace(g, other) + alarm) * ties_doubt(g, me, other) / FRIENDLY_FROM, [CAUSE_CAPITALS] = greed};
     int wish = (feeling < COOL_BELOW ? restless(g, me) : 0) + temper + fierce + ai_riches(g, me) - gap + (ai_in_its_prime(g, me) ? PRIME_WISH : 0);
     WarCause most = CAUSE_BORDER;
     for (int i = CAUSE_BORDER; i < CAUSES; i++) {
@@ -268,7 +268,7 @@ static bool trusts(const Game *g, int player, int other, int least)
     return ties_feeling(g, player, other) >= least;
 }
 
-bool ai_accepts_ally(const Game *g, int player, int from) { return ties_ally_allowed(g, player, from) && trusts(g, player, from, FRIENDLY_FROM); }
+bool ai_accepts_ally(const Game *g, int player, int from) { return ties_ally_allowed(g, player, from) && !ties_feared(g, from) && trusts(g, player, from, FRIENDLY_FROM); }
 
 static void keep_friends(Game *g)
 {

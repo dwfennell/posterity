@@ -80,7 +80,6 @@ static void two_caravans_are_not_promised_one_office(void)
 static void a_share_of_all_foreign_cities(void)
 {
     ready();
-    CHECK(league_needed(&g, 0) == LEAGUE_LEAST);
     settle_at(1, 38, 40); settle_at(1, 44, 44); settle_at(1, 44, 38);   // thirteen: its share of them, rounded up
     CHECK(g.city_count == LEAGUE_LEAST * 2 + 4);
     CHECK(league_needed(&g, 0) == ((LEAGUE_LEAST * 2 + 3) * LEAGUE_PERCENT + 99) / 100 && league_needed(&g, 0) > LEAGUE_LEAST);
@@ -94,7 +93,7 @@ static void keeping_them_long_enough_wins(void)
     offices(LEAGUE_LEAST - 1);
     league_take_turn(&g, 0);
     CHECK(!league_leads(&g, 0) && league_turns(&g, 0) == LEAGUE_TURNS);
-    offices(LEAGUE_LEAST);
+    offices(league_needed(&g, 0));
     g.event_count = 0;
     league_take_turn(&g, 0);
     CHECK(league_leads(&g, 0) && league_turns(&g, 0) == LEAGUE_TURNS - 1 && g.event_count == 1 && g.events[0].kind == EVENT_LEAGUE && g.events[0].who == 0);
@@ -102,7 +101,8 @@ static void keeping_them_long_enough_wins(void)
     for (int i = 0; i < 5; i++) league_take_turn(&g, 0);
     CHECK(league_turns(&g, 0) == LEAGUE_TURNS - 1);
     g.players[0].relation[1] = g.players[1].relation[0] = PEACE;
-    while (league_turns(&g, 0) > 1) league_take_turn(&g, 0);
+    for (int i = 2; i < LEAGUE_TURNS; i++) league_take_turn(&g, 0);
+    CHECK(league_turns(&g, 0) == 1);
     players_check_win(&g);
     CHECK(g.win_kind == WIN_NONE);
     league_take_turn(&g, 0);
@@ -115,7 +115,7 @@ static void keeping_them_long_enough_wins(void)
 static void others_act_before_it_is_too_late(void)
 {
     ready();
-    offices(LEAGUE_LEAST);
+    offices(league_needed(&g, 0));
     for (int turn = 0; turn < LEAGUE_NEAR; turn++) {
         CHECK(!league_near(&g, 0));
         league_take_turn(&g, 0);
@@ -140,7 +140,7 @@ static void others_act_before_it_is_too_late(void)
 static void a_lead_fades_while_a_war_shuts_offices(void)
 {
     ready();
-    offices(LEAGUE_LEAST);
+    offices(league_needed(&g, 0));
     g.event_count = 0;
     g.players[0].league = LEAGUE_NEAR + 1;
     g.players[0].relation[1] = g.players[1].relation[0] = WAR;
@@ -168,7 +168,7 @@ static void a_lead_stays_in_peace(void)
 static void it_takes_economics(void)
 {
     ready();
-    offices(LEAGUE_LEAST);
+    offices(league_needed(&g, 0));
     g.players[0].techs = g.players[0].late_techs = 0;
     league_take_turn(&g, 0);
     CHECK(!league_leads(&g, 0) && league_turns(&g, 0) == LEAGUE_TURNS);
@@ -221,7 +221,7 @@ static void everyone_can_see_it_coming(void)
     ready();
     int before = ties_feeling(&g, 1, 0);
 
-    offices(LEAGUE_LEAST);
+    offices(league_needed(&g, 0));
     g.now = 1;
     player_start(&p, &g);
     g.event_count = 0;
@@ -243,12 +243,12 @@ static void saves_keep_offices(void)
     static Slots s;
     static Game back;
     ready();
-    offices(LEAGUE_LEAST);
+    offices(league_needed(&g, 0));
     league_take_turn(&g, 0);
     g.players[1].holds = 3;
     slots_open(&s, (SaveMemory){from_memory, to_memory}, &back);
     CHECK(slots_write(&s, 0, &g) && slots_read(&s, 0, &back));
-    CHECK(league_offices(&back, 0) == LEAGUE_LEAST && g.players[0].league > 0 && back.players[0].league == g.players[0].league && back.players[1].holds == 3);
+    CHECK(league_offices(&back, 0) == league_offices(&g, 0) && league_offices(&g, 0) >= LEAGUE_LEAST && g.players[0].league > 0 && back.players[0].league == g.players[0].league && back.players[1].holds == 3);
     CHECK(sizeof(City) <= 64 && offsetof(City, offices) >= offsetof(City, late_buildings) + 2 && offsetof(Player_State, league) >= 58);        // at the end, where old saves have nothing
 }
 

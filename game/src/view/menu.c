@@ -497,7 +497,7 @@ void menu_talk(Menu *m, const Game *g, int other)
             if (!ties_allied(g, g->now, other)) {
                 int mine = ties_ally(g, g->now), theirs = ties_ally(g, other);
                 bool friendly = ties_mood(g, other, g->now) == MOOD_FRIENDLY, left = ties_deed(g, other, g->now) == DEED_LEFT || ties_deed(g, g->now, other) == DEED_LEFT;
-                menu_add(m, TALK_ALLY, mine < 0 && theirs < 0 && friendly && !left, "Alliance\t%s", left ? "never again" : mine >= 0 ? "you have an ally" : theirs >= 0 ? "they have an ally" : friendly ? "they are willing" : "if they are friendly");
+                menu_add(m, TALK_ALLY, mine < 0 && theirs < 0 && friendly && !left && !ties_feared(g, g->now), "Alliance\t%s", left ? "never again" : mine >= 0 ? "you have an ally" : theirs >= 0 ? "they have an ally" : friendly && ties_feared(g, g->now) ? "not if you may win" : friendly ? "they are willing" : "if they are friendly");
             }
         }
         if (ties_allied(g, g->now, other)) {
