@@ -11,7 +11,7 @@
 #define MAX_PLAYERS 4
 #define WILD MAX_PLAYERS             // whom raiders belong to, see wild.h
 #define SEATS (MAX_PLAYERS + 1)
-#define MAX_CITIES 48
+#define MAX_CITIES 56               // at most 64, a bit for each; a large world with 64 hardly fits in its save: see long_games_fit
 #define SQUAD_MATES 2                // how many join a unit to make a squad
 #define MAX_UNITS 480               // upkeep keeps armies well below this
 #define MAX_CHANGES 128

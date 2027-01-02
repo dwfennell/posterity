@@ -350,7 +350,7 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #define LAUNCH_COST 1200
 #endif
 #ifndef PART_COST
-#define PART_COST 8400
+#define PART_COST 9000
 #endif
 #ifndef SHIP_TURNS
 #define SHIP_TURNS 10               // on its way
