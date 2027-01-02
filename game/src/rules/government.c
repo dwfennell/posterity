@@ -18,18 +18,22 @@ int government_of(const Game *g, int player)
 
 static bool no_bad_side(const Game *g, int player) { return wonder_holder(g, W_CHARTER) == player; }
 
-int government_percent(const Game *g, int player, Effect e)
+int government_percent_under(const Game *g, int player, int government, Effect e)
 {
-    int percent = GOVERNMENT[government_of(g, player)].percent[e];
+    int percent = GOVERNMENT[government].percent[e];
     return percent < 0 && no_bad_side(g, player) ? 0 : percent;
 }
 
-int government_free_units(const Game *g, int player)
+int government_percent(const Game *g, int player, Effect e) { return government_percent_under(g, player, government_of(g, player), e); }
+
+int government_free_units_under(const Game *g, int player, int government)
 {
-    int units = GOVERNMENT[government_of(g, player)].free_units;
+    int units = GOVERNMENT[government].free_units;
     if (units < FREE_UNITS && no_bad_side(g, player)) units = FREE_UNITS;
     return units + (wonder_holder(g, W_ARMORY) == player ? ARMORY_UNITS : 0);
 }
+
+int government_free_units(const Game *g, int player) { return government_free_units_under(g, player, government_of(g, player)); }
 
 bool government_can_change(const Game *g, int player, int to)
 {

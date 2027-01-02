@@ -340,7 +340,7 @@ bool wonder_spot(const Game *g, int wonder, Point *out)
 
 // --- Money ---
 
-static int upkeep(const Game *g, int player)
+static int upkeep(const Game *g, int player, int government)
 {
     int soldiers = 0, cities = 0, total = 0;
     for (int i = 0; i < g->city_count; i++) {
@@ -351,7 +351,7 @@ static int upkeep(const Game *g, int player)
     }
     for (int i = 0; i < g->unit_count; i++)
         if (g->units[i].active && g->units[i].owner == player && !unit_is_civilian(g->units[i].type)) soldiers += unit_men(&g->units[i]);
-    int extra = soldiers - government_free_units(g, player) * cities;
+    int extra = soldiers - government_free_units_under(g, player, government) * cities;
     return total + (extra > 0 ? extra : 0);
 }
 
@@ -383,10 +383,10 @@ static void disband_one(Game *g, int player)
     event_add(g, (Event){.kind = EVENT_BROKE, .who = player, .other = NOBODY, .what = g->units[worst].type, .at = g->units[worst].at});
 }
 
-void player_count_income(Game *g, int player)
+void player_income_under(const Game *g, int player, int government, int *out_gold, int *out_science)
 {
     static const uint8_t SHARE[] = GOLD_SHARE;
-    Player_State *p = &g->players[player];
+    const Player_State *p = &g->players[player];
     int gold = 0, science = 0;
     for (int i = 0; i < g->city_count; i++) {
         const City *c = &g->cities[i];
@@ -397,10 +397,18 @@ void player_count_income(Game *g, int player)
         science += learned * (100 + (city_has(c, B_LIBRARY) ? LIBRARY_PERCENT + building_more(g, player, B_LIBRARY) : 0) + (city_has(c, B_TEMPLE) ? building_more(g, player, B_TEMPLE) : 0) +
                               (city_has(c, B_UNIVERSITY) ? UNIVERSITY_PERCENT : 0) + (city_has(c, B_LAB) ? LAB_PERCENT : 0)) / 100;
     }
-    gold = gold * (100 + (wonder_holder(g, W_BAZAAR) == player ? BAZAAR_PERCENT : 0) + government_percent(g, player, EFFECT_GOLD)) / 100;
-    science = science * (100 + (wonder_holder(g, W_LIBRARY) == player ? GREAT_LIBRARY_PERCENT : 0) + government_percent(g, player, EFFECT_SCIENCE)) / 100;
-    p->gold_rate = gold / 100 * (100 + player_trait(g, player, MERCHANT)) / 100 - upkeep(g, player) + league_income(g, player);
-    p->science_rate = (science + 50) / 100 * (100 + player_trait(g, player, SCHOLARLY)) / 100;
+    gold = gold * (100 + (wonder_holder(g, W_BAZAAR) == player ? BAZAAR_PERCENT : 0) + government_percent_under(g, player, government, EFFECT_GOLD)) / 100;
+    science = science * (100 + (wonder_holder(g, W_LIBRARY) == player ? GREAT_LIBRARY_PERCENT : 0) + government_percent_under(g, player, government, EFFECT_SCIENCE)) / 100;
+    *out_gold = gold / 100 * (100 + player_trait(g, player, MERCHANT)) / 100 - upkeep(g, player, government) + league_income(g, player);
+    *out_science = (science + 50) / 100 * (100 + player_trait(g, player, SCHOLARLY)) / 100;
+}
+
+void player_count_income(Game *g, int player)
+{
+    int gold, science;
+    player_income_under(g, player, government_of(g, player), &gold, &science);
+    g->players[player].gold_rate = gold;
+    g->players[player].science_rate = science;
 }
 
 void player_take_turn(Game *g, int player)

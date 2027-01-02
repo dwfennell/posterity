@@ -1,6 +1,7 @@
 #include "world.h"
 #include "../src/rules/ai_parts.h"
 #include "../src/rules/air.h"
+#include "../src/rules/battle.h"
 
 // Everything that must hold in any game, however long.
 static void check_world(int seed)
@@ -569,6 +570,26 @@ static int engines_for(bool strong)
     return g.cities[city].item;
 }
 
+// However many shoot, there is a place in the plan for those who can walk in.
+static void a_city_shot_empty_is_taken(void)
+{
+    world();
+    g.turn = 50;
+    settle_at(1, 12, 20);
+    int theirs = settle_at(0, 30, 20);
+    settle_at(0, 30, 32);
+    g.players[1].techs = 1 << K_BRONZE | 1 << K_IRON | 1 << K_MATHEMATICS;
+    g.players[0].relation[1] = g.players[1].relation[0] = WAR;
+    g.cities[theirs].damage = HEALTH - 1;
+    for (int i = 0; i < FIGHTERS + 2; i++) put(U_CATAPULT, 1, 28, 15 + i);
+    put(U_SWORDSMAN, 1, 29, 20);
+    for (int i = 0; i < 10; i++) put(U_CATAPULT, 1, 28 + i % 5, 18 + i / 5 * 4);
+    unit_reveal(&g, 1, g.cities[theirs].center, 2);
+    units_see(&g);
+    one_ai_turn();
+    CHECK_MSG(g.cities[theirs].owner == 1, "the city stands empty, and nobody walks in");
+}
+
 static void engines_go_where_the_walls_are(void)
 {
     int strong = engines_for(true), open = engines_for(false);
@@ -956,7 +977,7 @@ int main(void)
 {
     RUN(a_tired_rival_buys_peace); RUN(a_rich_rival_finds_help_in_its_war); RUN(a_people_knows_its_best_years); RUN(soldiers_on_the_shore_get_boats);
     RUN(fears_are_not_passed_on); RUN(gold_for_arms_is_kept); RUN(cities_make_what_pays_back); RUN(gold_goes_where_it_saves_most); RUN(large_cities_make_better_soldiers); RUN(workers_give_a_city_what_it_lacks); RUN(one_team_builds_the_road); RUN(rivals_spread_early); RUN(rivals_leave_cities_for_people_to_found); RUN(settlers_like_hills_among_the_grass); RUN(rivals_answer_what_they_see); RUN(guards_in_danger_get_better_arms); RUN(arms_go_where_they_matter);
-    RUN(engines_go_where_the_walls_are); RUN(a_fleet_is_answered_with_warships);
+    RUN(engines_go_where_the_walls_are); RUN(a_city_shot_empty_is_taken); RUN(a_fleet_is_answered_with_warships);
     RUN(riders_raid_a_city_that_is_too_strong); RUN(a_few_in_front_of_many_go_back);
     RUN(an_army_does_not_get_stuck_behind_itself);
     RUN(rivals_bring_engines_and_spend_their_gold);

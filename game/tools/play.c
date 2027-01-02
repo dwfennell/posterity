@@ -2,10 +2,14 @@
 // commands, and a rival may be watched from the other side of the table: see play.sh.
 //   play <file> new <seed> <world, as in worlds.h> <difficulty> [people]
 //   play <file> < commands          one on each line, see `help`
+// With `plan` a rival of the same level says what it would do in our seat, `let` has it play the rest of our turn, and
+// `try` plays on from here many times: do that before and after a move of your own, to see whether it was a better one.
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include "rules/ai.h"
 #include "rules/air.h"
 #include "rules/caravan.h"
@@ -25,7 +29,7 @@
 #include "worlds.h"
 
 #define QUEUE 12
-typedef struct { Game g; uint8_t queue[MAX_CITIES][QUEUE], studies[TECHS]; } Table;
+typedef struct { Game g; uint8_t queue[MAX_CITIES][QUEUE], studies[TECHS], first[QUEUE]; Point sites[QUEUE]; uint8_t bound[MAX_UNITS]; int site_count; } Table;
 static Table t;
 static Game *g = &t.g;
 
@@ -203,6 +207,39 @@ static bool tell(const Event *e)
     }
 }
 
+static void drop_site(int i) { memmove(t.sites + i, t.sites + i + 1, (size_t)(QUEUE - 1 - i) * sizeof *t.sites); t.site_count--; }
+
+// Standing orders: settlers go to the sites on the list, the first in it first, workers work, and soldiers made in a town stay there.
+static void standing_orders(void)
+{
+    for (int i = 0; i < g->unit_count; i++) {
+        Unit *u = &g->units[i];
+        if (!u->active || u->owner || !u->moves || u->order != ORDER_NONE) continue;
+        const Tile *l = &g->tiles[u->at.y][u->at.x];
+        if (u->type == U_WORKER) { unit_order(g, i, ORDER_AUTO); ai_worker(g, i); }
+        else if (u->type == U_SCOUT) { unit_order(g, i, ORDER_AUTO); ai_scout(g, i); }
+        else if (unit_is_soldier(u->type) && l->density && !g->cities[l->city].owner && !t.bound[i]) { unit_order(g, i, ORDER_FORTIFY); t.bound[i] = 1; printf("  unit %d %s holds (%d,%d)\n", i, unit_of(g, u)->name, u->at.x, u->at.y); }
+        else if (u->type == U_SETTLER) {
+            for (int s = 0; s < t.site_count; s++) if (t.sites[s].x == u->at.x && t.sites[s].y == u->at.y) {
+                int c = unit_found(g, i);
+                printf(c >= 0 ? "  founded c%d %s (%d,%d)\n" : "  cannot found\n", c, c >= 0 ? city_name(g, c) : "", u->at.x, u->at.y);
+                if (c >= 0) { memcpy(t.queue[c], t.first, QUEUE); next_item(c); }
+                drop_site(s);
+                break;
+            }
+            if (u->active && u->type == U_SETTLER && u->order == ORDER_NONE && t.site_count) {
+                int which = 0;
+                for (int s = 0; s < t.site_count; s++) {
+                    bool free = true;
+                    for (int o = 0; o < g->unit_count; o++) free &= !(o != i && g->units[o].active && !g->units[o].owner && g->units[o].type == U_SETTLER && g->units[o].order == ORDER_GOTO && g->units[o].goal.x == t.sites[s].x && g->units[o].goal.y == t.sites[s].y);
+                    if (free) { which = s + 1; break; }
+                }
+                if (which) unit_go(g, i, t.sites[which - 1]);
+            }
+        }
+    }
+}
+
 static bool end_turn(void)
 {
     bool stop = false;
@@ -217,7 +254,9 @@ static bool end_turn(void)
     Player_State *me = &g->players[0];
     for (int i = 0; i < TECHS && me->researching >= TECHS; i++) if (t.studies[i] && tech_available(g, 0, t.studies[i] - 1)) me->researching = t.studies[i] - 1, t.studies[i] = 0;
     if (me->researching >= TECHS) stop = true;
-    for (int i = 0; i < g->unit_count; i++) if (g->units[i].active && !g->units[i].owner && g->units[i].moves && g->units[i].order == ORDER_NONE) stop = true;
+    for (int i = 0; i < MAX_UNITS; i++) if (!g->units[i].active) t.bound[i] = 0;
+    standing_orders();
+    for (int i = 0; i < g->unit_count; i++) if (g->units[i].active && !g->units[i].owner && g->units[i].moves && g->units[i].order == ORDER_NONE) { printf("  unit %d %s waits at (%d,%d)\n", i, UNITS[g->units[i].type].name, g->units[i].at.x, g->units[i].at.y); stop = true; }
     for (int p = 1; p < g->player_count; p++) stop |= g->players[p].alive && g->players[p].offers & 1;
     return stop || g->win_kind || !g->players[0].alive;
 }
@@ -285,6 +324,93 @@ static void city_command(int c, const char *what, const char *rest)
     } else show_city(c);
 }
 
+// For studying a rival, not for playing: all that it has.
+static void peek(int p)
+{
+    const Player_State *o = &g->players[p];
+    int count[UNIT_TYPES] = {0}, made = 0;
+    for (int i = 0; i < g->unit_count; i++) if (g->units[i].active && g->units[i].owner == p) count[g->units[i].type] += unit_men(&g->units[i]);
+    printf("%s (people %d): gold %d %+d, science %+d, stance %d marching %d target %s aim %d, government %s\n ", who(p), o->nature, o->gold, o->gold_rate, o->science_rate, o->stance, o->marching, o->target_city < g->city_count ? city_name(g, o->target_city) : "-", o->aim, GOVERNMENT[o->government % GOVERNMENTS].name);
+    for (int k = 0; k < UNIT_TYPES; k++) if (count[k]) printf(" %s %d", unit_info(g, p, k)->name, count[k]);
+    printf("\n ");
+    for (int c = 0; c < g->city_count; c++) if (g->cities[c].owner == p) { made += city_production(g, &g->cities[c]); printf(" [%d people, makes %d, %s]", g->cities[c].population, city_production(g, &g->cities[c]), g->cities[c].item ? item_name(g, p, g->cities[c].item) : "-"); }
+    printf("\n  makes %d in all\n", made);
+}
+
+// --- A rival in our seat ---
+
+// It takes what is left of our turn: units that have moved and cities that are at work stay as they are.
+static void rival_plays(void)
+{
+    g->players[0].human = 0;
+    ai_start(g, 0);
+    while (ai_step(g)) {}
+    g->players[0].human = 1;
+}
+
+// What it would do now, without doing it.
+static void show_plan(void)
+{
+    static Game was;
+    was = *g;
+    int events = g->event_count;
+    rival_plays();
+    const Player_State *me = &g->players[0], *old = &was.players[0];
+    printf("plan: stance %d (was %d), target %s, aim %d, gold %d (was %d)\n", me->stance, old->stance, me->target_city < g->city_count ? city_name(g, me->target_city) : "none", me->aim, me->gold, old->gold);
+    if (me->researching != old->researching && me->researching < TECHS) printf("  studies %s\n", TECHNOLOGIES[me->researching].name);
+    if (me->focus != old->focus) printf("  focus %d\n", me->focus);
+    for (int c = 0; c < g->city_count; c++) if (!g->cities[c].owner) {
+        if (c >= was.city_count) printf("  founds a city at (%d,%d)\n", g->cities[c].center.x, g->cities[c].center.y);
+        else if (g->cities[c].item != was.cities[c].item) printf("  c%d makes %s, not %s\n", c, item_name(g, 0, g->cities[c].item), was.cities[c].item ? item_name(&was, 0, was.cities[c].item) : "anything");
+    }
+    for (int i = 0; i < was.unit_count; i++) {
+        const Unit *u = &was.units[i], *v = &g->units[i];
+        if (!u->active || u->owner || !u->moves) continue;
+        if (!v->active || v->type != u->type) printf("  unit %d %s is used up\n", i, unit_of(&was, u)->name);
+        else if (v->at.x != u->at.x || v->at.y != u->at.y) printf("  unit %d %s (%d,%d) to (%d,%d)\n", i, unit_of(&was, u)->name, u->at.x, u->at.y, v->at.x, v->at.y);
+    }
+    for (int i = events; i < g->event_count; i++) tell(&g->events[i]);
+    *g = was;
+}
+
+// How good is our place? Rivals play all seats from here to the end, many times, with other luck in battle.
+#define PARTS 12
+static void try_out(int games)
+{
+    int ends[PARTS][2], sums[6] = {0};
+    fflush(stdout);
+    for (int p = 0; p < PARTS; p++) {
+        if (pipe(ends[p])) return;
+        if (fork()) { close(ends[p][1]); continue; }
+        int out[6] = {0};                       // games, won, by kind: land, capitals, space or League; turns
+        static Game start;
+        g->players[0].human = 0;
+        start = *g;
+        for (int i = p; i < games; i += PARTS) {
+            *g = start;
+            g->rng = start.rng * 2654435761u + (uint32_t)i * 2246822519u + 1;
+            ai_start(g, 0);                     // the rest of this turn; then whole rounds
+            while (ai_step(g)) {}
+            TurnWork w;
+            turn_start(g, &w);
+            w.phase = TURN_RIVALS, w.index = 1;
+            while (turn_step(g, &w)) {}
+            while (!g->win_kind) game_end_turn(g);
+            out[0]++, out[5] += g->turn;
+            if (g->winner == 0) out[1]++, out[2] += g->win_kind == WIN_DOMINION || g->win_kind == WIN_CONQUEST, out[3] += g->win_kind == WIN_SPACE, out[4] += g->win_kind == WIN_LEAGUE;
+        }
+        if (write(ends[p][1], out, sizeof out) != sizeof out) _exit(1);
+        _exit(0);
+    }
+    for (int p = 0; p < PARTS; p++) {
+        int got[6] = {0};
+        if (read(ends[p][0], got, sizeof got) == sizeof got) for (int i = 0; i < 6; i++) sums[i] += got[i];
+        close(ends[p][0]);
+    }
+    while (wait(NULL) > 0) {}
+    if (sums[0]) printf("tried %d: we win %d%% (land or capitals %d, space %d, League %d), turn %d\n", sums[0], sums[1] * 100 / sums[0], sums[2], sums[3], sums[4], sums[5] / sums[0]);
+}
+
 static void status(void)
 {
     show_world();
@@ -322,6 +448,9 @@ int main(int argc, char **argv)
         sscanf(line + n, "%199[^\n]", rest);
         sscanf(rest, "%d %d", &x, &y);
         if (!strcmp(a, "end")) { int turns = x > 0 ? x : 1; while (turns-- && !g->win_kind) { printf("-- turn %d\n", g->turn + 1); if (end_turn()) break; } }
+        else if (!strcmp(a, "site") && t.site_count < QUEUE) t.sites[t.site_count++] = (Point){x, y};
+        else if (!strcmp(a, "sites")) { if (!strcmp(rest, "clear")) t.site_count = 0; for (int i = 0; i < t.site_count; i++) printf("(%d,%d) ", t.sites[i].x, t.sites[i].y); printf("\n"); }
+        else if (!strcmp(a, "first")) { char *save = NULL; int k = 0; memset(t.first, 0, QUEUE); for (char *w = strtok_r(rest, " ,", &save); w && k < QUEUE; w = strtok_r(NULL, " ,", &save)) { int item = find_item(w); if (item) t.first[k++] = item; else printf("what is %s?\n", w); } }
         else if (!strcmp(a, "map")) { int range = 7; sscanf(rest, "%*d %*d %d", &range); show_map((Point){x, y}, range); }
         else if (!strcmp(a, "units")) show_units(true);
         else if (!strcmp(a, "foes")) show_foes();
@@ -336,8 +465,19 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "rule")) { for (int i = 0; i < GOVERNMENTS; i++) if (named(GOVERNMENT[i].name, rest)) printf("%s\n", government_change(g, 0, i) ? "changing" : "cannot"); }
         else if (!strcmp(a, "war") || !strcmp(a, "peace") || !strcmp(a, "gift") || !strcmp(a, "ally")) talk(a, x);
         else if (!strcmp(a, "towns")) { for (int c = 0; c < g->city_count; c++) if (g->cities[c].owner && seen(g->cities[c].center)) printf("town %d %s of %s (%d,%d) people %d\n", c, city_name(g, c), who(g->cities[c].owner), g->cities[c].center.x, g->cities[c].center.y, g->cities[c].population); }
+        else if (!strcmp(a, "plan")) show_plan();
+        else if (!strcmp(a, "try")) try_out(x > 0 ? x : 96);
+        else if (!strcmp(a, "let")) for (int turns = x > 0 ? x : 1; turns-- && !g->win_kind;) {     // it plays for us
+            rival_plays();
+            printf("-- turn %d\n", g->turn + 1);
+            game_end_turn(g);
+            bool stop = false;
+            for (int i = 0; i < g->event_count; i++) stop |= tell(&g->events[i]);
+            if (stop && y != 0) break;
+        }
+        else if (!strcmp(a, "peek")) { for (int p = 0; p < g->player_count; p++) peek(p); }
         else if (!strcmp(a, "status")) status();
-        else printf("status, map x y [range], units, foes, towns, techs, study a b.., focus 0-2, rule name, war/peace/gift/ally p, end [n]\n<unit> go/attack/odds x y, found, sites, improve, post, road, rail, fort, hold, heal, auto, skip, up, join, live, trade\nc<city> make a b.., then a.., buy, spot x y, can\n");
+        else printf("site x y (settlers go there), sites [clear], first a b.. (for new cities), plan, let [n] [0: do not stop], try [n], status, map x y [range], units, foes, towns, techs, study a b.., focus 0-2, rule name, war/peace/gift/ally p, end [n]\n<unit> go/attack/odds x y, found, sites, improve, post, road, rail, fort, hold, heal, auto, skip, up, join, live, trade\nc<city> make a b.., then a.., buy, spot x y, can\n");
     }
     if (g->win_kind) printf("GAME OVER turn %d: %s wins, kind %d\n", g->turn, who(g->winner), g->win_kind);
     if (!(f = fopen(argv[1], "wb")) || fwrite(&t, sizeof t, 1, f) != 1) { printf("could not save\n"); return 1; }

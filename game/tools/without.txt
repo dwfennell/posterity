@@ -1,0 +1,71 @@
+# What to go without: a name, a bar, and sed edits between double semicolons. See without.sh.
+nothing|s/define WANT_SCOUT 45/define WANT_SCOUT (45)/
+# Fighting
+fight-together|s/if \(!ai_fight_together\(g\)\) next_round/next_round/
+squads|s/if \(join_up\(g, unit\)\) return false;//;;s/if \(find_mates\(g, unit\)\) return true;//
+thinking-ahead|s/ \|\| \(!gentle\(g\) && ai_ahead\(g, p->target_city\)\)//
+charging|s/(define CHARGE_NERVE) .*/\1 0/
+raiding-fields|s/ && raid_fields\(g, unit, &moved\)/ \&\& false/
+walking-in|s/if \(go_in\(g, unit\)\) return true;//
+retreating|s/p->marching > 2 && !ai.charge && front && outnumbered\(g, front, total\)/false/
+gathering|s/(define MARCH_WITH) .*/\1 1/
+better-arms|s/^(bool ai_new_arms\(Game \*g, int unit\))$/\1 { return false; } bool old_arms(Game *g, int unit)/
+saving-for-arms|s/arms_matter\(g, i\)\) ai.saving/false) ai.saving/
+forts|s/ai_plan_forts\(g\);/ai.fort_count = 0;/;;s/if \(!in_fort && ai_man_fort\(g, unit\)\) return true;//
+quiet-cities|s/^(static bool quiet_city.*)$/\1 { return false; } static bool quiet_before(const Game *g, int city)/
+matching-foes|s/ai.held_more\[u\] = .*/ai.held_more[u] = 0;/;;s/ai.met_more\[u\] = .*/ai.met_more[u] = 0;/
+spears|s/(define RIDERS_MANY) .*/\1 1000/
+guns|s/(define GUNS) .*/\1 0/;;s/(define GUNS_BUILDS) .*/\1 0/;;s/(define GUNS_RAIDS) .*/\1 0/
+wariness|s/ai_look_for_gathering\(g\); next/ai_look_for_gathering(g); __builtin_memset(ai.worry, 0, sizeof ai.worry); ai.wary = -1; next/
+guard-in-peace|s/(define WANT_GUARD) .*/\1 0/;;s/(define WANT_GUARD_POOR) .*/\1 0/
+army-in-peace|s/(define WANT_ARMY_PEACE) .*/\1 -200/
+keeping-up|s/(define KEEP_UP) .*/\1 0/
+planes|s/(define PLANE_WORTH) .*/\1 -900/;;s/(define SHIP_BOMBER_WORTH) .*/\1 -900/
+carriers|s/(define CARRIER_WORTH) .*/\1 -900/
+warships|s/(define WANT_WARSHIP) .*/\1 -900/
+ship-bombers|s/(define SHIP_BOMBER_WORTH) .*/\1 -900/
+nukes|s/(define NUKE_WORTH) .*/\1 -900/
+shields|s/nukes_feared\(g, c->owner\) \? \(city/0 \? (city/
+# War and peace
+starting-wars|s/war_declare\(g/no_war(g/;;s/^#define NO_UNIT -1$/enum { NO_UNIT = -1 }; static inline void no_war(Game *g, int a, int b, int why) { }/
+restlessness|s/(define RESTLESS_MOST) .*/\1 0/
+easy-prey|s/(define EASY) .*/\1 0/
+stopping-winners|s/^(int ai_race_alarm.*)$/\1 { return 0; } int old_alarm(const Game *g, int other)/;;s/^(static int menace.*)$/\1 { return 0; } static int old_menace(const Game *g, int player)/
+grudges|s/(define FEELING_WISH) .*/\1 0/
+alliances|s/^    keep_friends\(g\);//
+paying-for-help|s/seek_help\(g\); return;/return;/
+presents|s/^    send_present\(g\);//
+buying-peace|s/peace_buy\(g, me, o, price\);/continue;/
+# Cities
+wonders|s/(define WONDER_WORTH) .*/\1 -900/
+offices|s/(define OFFICE_SCORE) .*/\1 -900/
+caravans|s/(define CARAVAN_HELP) .*/\1 0/;;s/(define CARAVAN_TRADE) .*/\1 0/
+granary|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_GRANARY) OFFER(ITEM_BUILDING(b)/
+temple|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_TEMPLE) OFFER(ITEM_BUILDING(b)/
+barracks|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_BARRACKS) OFFER(ITEM_BUILDING(b)/
+walls|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_WALLS) OFFER(ITEM_BUILDING(b)/
+library|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_LIBRARY) OFFER(ITEM_BUILDING(b)/
+market|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_MARKET) OFFER(ITEM_BUILDING(b)/
+workshop|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_WORKSHOP) OFFER(ITEM_BUILDING(b)/
+monument|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_MONUMENT) OFFER(ITEM_BUILDING(b)/
+aqueduct|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_AQUEDUCT) OFFER(ITEM_BUILDING(b)/
+university|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_UNIVERSITY) OFFER(ITEM_BUILDING(b)/
+bank|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_BANK \&\& b != B_EXCHANGE) OFFER(ITEM_BUILDING(b)/
+factory|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_FACTORY \&\& b != B_POWER) OFFER(ITEM_BUILDING(b)/
+hospital|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_HOSPITAL) OFFER(ITEM_BUILDING(b)/
+flak|s/OFFER\(ITEM_BUILDING\(b\)/if (b != B_FLAK) OFFER(ITEM_BUILDING(b)/
+building-up|s/^(bool ai_wants_tall\(const Game \*g, int city\))$/\1 { return false; } bool old_tall(const Game *g, int city)/
+buying|s/if \(ai_forgets\(g, ai.player, SLIP_GOLD, 0\)\) return;/return;/
+# Land
+roads|s/roads_plan\(g, ai.player\); next/next/
+forestalling-danger|s/if \(danger && !ai_guarded\(g, u->owner, u->at\)\) return ai_hide/if (false) return ai_hide/
+many-workers|s/workers < wanted && workers < TEAMS_MOST/workers < (cities + 1) \/ 2/
+villages|s/^(static bool go_find.*)$/\1 { return false; } static bool old_find(Game *g, int unit, bool camps, int range)/
+scouts|s/(define WANT_SCOUT) .*/\1 0/
+tight-sites|s/worth = tight \? ai.tight\[y\]\[x\] : ai.site\[y\]\[x\]/worth = tight ? 0 : ai.site[y][x]/
+# What it is after, and who it is
+aims|s/p->aim = ai_forgets.*/p->aim = WAY_NONE;/
+governments|s/^    choose_government\(g\);//
+favorite-governments|s/(define FAVOR) .*/\1 0/;;s/(define FAVOR_LATE) .*/\1 0/
+temperaments|s/^(static inline bool habit.*)\{ return .*/\1{ return false; }/;;s/^(static inline bool has_way.*)\{ return .*/\1{ return false; }/
+science-focus|s/p->gold > 200 \? FOCUS_SCIENCE/false ? FOCUS_SCIENCE/

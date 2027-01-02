@@ -10,6 +10,8 @@ bool government_unrest(const Game *g, int player);          // nothing is made o
 int  government_unrest_turns(const Game *g, int player);
 int  government_percent(const Game *g, int player, Effect e);       // more, or less
 int  government_free_units(const Game *g, int player);      // for each city
+int  government_percent_under(const Game *g, int player, int government, Effect e);         // the same two, if it ruled that way
+int  government_free_units_under(const Game *g, int player, int government);
 bool government_can_change(const Game *g, int player, int to);
 bool government_change(Game *g, int player, int to);
 void government_take_turn(Game *g, int player);             // after everything else in the player's turn

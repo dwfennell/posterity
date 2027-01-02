@@ -9,7 +9,8 @@ static struct {
     Point place[PLACES];
     int prize[PLACES], count, at, tried;
     int next;                       // who attacks in the next step, or -1
-    bool ready, ship;               // ship: an enemy's flies, and stealth bombers are for that
+    bool ready, fought;             // fought: since they gathered
+    bool ship;                      // an enemy's flies, and stealth bombers are for that
     Point left[PLACES];             // where they found it better to wait
     int left_count;
     PathField way;                  // to the place they fight over now
@@ -99,16 +100,21 @@ static void gather_for(const Game *g, Point at, int prize)
     battle_begin(g, at, prize, 10000 / (nerve + NERVE_MORE));
     for (int y = at.y - 1; y <= at.y + 1; y++)
         for (int x = at.x - 1; x <= at.x + 1; x++) room += map_buildable(g, x, y) && seen_soldier(g, ai.player, (Point){x, y}) < 0;
-    // Those who shoot, those who stand beside it, and those who have to walk there, as far as there is room.
-    for (int round = 0; round < 3; round++)
-        for (int i = 0; i < g->unit_count; i++) {
+    // Some who shoot, those who stand beside it, those who have to walk there, as far as there is room, and the others who shoot.
+    enum { SHOOT, BESIDE, WALK, SHOOT_TOO, KINDS };
+    int shooters = 0;
+    for (int kind = 0; kind < KINDS; kind++)
+        for (int i = 0, seen = 0; i < g->unit_count; i++) {
             const Unit *u = &g->units[i];
             Point to;
-            if (!may_fight(g, i) || (unit_of(g, u)->range > 1) != !round || far(u->at, at) >= unit_of(g, u)->range + u->moves) continue;
+            bool shoots = kind == SHOOT || kind == SHOOT_TOO;
+            if (!may_fight(g, i) || (unit_of(g, u)->range > 1) != shoots || far(u->at, at) >= unit_of(g, u)->range + u->moves) continue;
             if (unit_is_plane(u->type) && air_danger(g, i, at) > HEALTH - 1) continue;
             bool there = combat_can_attack(g, i, at);
-            if (there ? round == 2 || !ai_safe_to_leave(g, i, at) : round == 1 || !ai_is_army(g, i) || ai_holds_city(g, i) || (!step_beside(g, i, at, &to) && !on_the_way(g, i))) continue;
-            if (round == 2 && room-- <= 0) return;
+            if (there ? kind == WALK || !ai_safe_to_leave(g, i, at) : kind == BESIDE || !ai_is_army(g, i) || ai_holds_city(g, i) || (!step_beside(g, i, at, &to) && !on_the_way(g, i))) continue;
+            if (kind == SHOOT && ++shooters > FIGHTERS / 2) break;
+            if (kind == SHOOT_TOO && ++seen <= FIGHTERS / 2) continue;
+            if (kind == WALK && room-- <= 0) break;
             if (!battle_join(g, i)) return;
         }
 }
@@ -136,7 +142,8 @@ bool ai_fight_together(Game *g)
         return true;
     }
     if (battles.next >= 0) {
-        if (!charge_at(g, battles.next, battles.place[battles.at])) battle_leave(battles.next);
+        if (charge_at(g, battles.next, battles.place[battles.at])) battles.fought = true;
+        else battle_leave(battles.next);
         battles.next = -1;
         return true;
     }
@@ -146,12 +153,14 @@ bool ai_fight_together(Game *g)
         path_field(g, ai.player, &at, 1, BATTLE_REACH, battles.way);
         gather_for(g, at, battles.prize[battles.at]);
         battles.ready = battle_size() > 1;
+        battles.fought = false;
         if (!battles.ready) battles.at++;
         return true;
     }
     battles.next = battle_next(g);
     if (battles.next >= 0) return true;
     battles.ready = false;
+    if (battles.fought && battle_size() == FIGHTERS) return true;       // there may be more of them
     battles.at++;
     if (combat_defense_strength(g, U_SWORDSMAN, at)) battles.left[battles.left_count++] = at;
     return true;
