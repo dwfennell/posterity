@@ -108,11 +108,11 @@ int main(int argc, char **argv)
     for (int w = 0; w < WONDERS; w++) printf("  %s %d (%d)", WONDERS_OF_THE_WORLD[w].name, 100 * stood[w] / games, stood[w] ? 100 * theirs[w] / stood[w] : 0);
     printf("\nsea, each game: %.1f captures from the sea  %.1f cities founded abroad  %.1f pairs met  %.1f boats sunk", (double)by_sea / games, (double)abroad / games, (double)met / games, (double)sunk / games);
     printf("\nmade each game:");
-    for (int i = 1; i < ITEM_COUNT; i++) if (i != ITEM_WEALTH && (i >= 32 || i <= UNIT_TYPES)) {
-        const char *name = item_name(&g, WILD, i);
-        printf("  %s %.1f", name, (double)made[i] / games);
-        if (ITEM_IS_UNIT(i) && fought_by[i - 1]) printf("(%ld%%)", 100 * won_by[i - 1] / fought_by[i - 1]);
+    for (int u = 0; u < UNIT_TYPES; u++) {
+        printf("  %s %.1f", UNITS[u].name, (double)made[ITEM_UNIT(u)] / games);
+        if (fought_by[u]) printf("(%ld%%)", 100 * won_by[u] / fought_by[u]);
     }
+    for (int b = 0; b < BUILDING_TYPES; b++) printf("  %s %.1f", BUILDINGS[b].name, (double)made[ITEM_BUILDING(b)] / games);
     printf("\nlearned on turn:");
     for (int t = 0; t < TECHS; t++) printf("  %s %d", TECHNOLOGIES[t].name, learned[t] ? tech_turn[t] / learned[t] : 0);
     printf("\n");

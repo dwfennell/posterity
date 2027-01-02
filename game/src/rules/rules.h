@@ -350,10 +350,13 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #define LAUNCH_COST 1200
 #endif
 #ifndef PART_COST
-#define PART_COST 6000
+#define PART_COST 6750
 #endif
 #ifndef SHIP_TURNS
 #define SHIP_TURNS 10               // on its way
+#endif
+#ifndef SHIP_SET_BACK
+#define SHIP_SET_BACK 1             // turns it loses when a stealth bomber hits its launch site
 #endif
 #define SHIP_TABLE { \
     [PART_ENGINE]   = {PART_COST, K_ROCKETRY, 0, "Ship Engine", "A part of your ship"}, \
@@ -379,7 +382,9 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #endif
 // attack, defense, moves, range, cost, technology, name, what it becomes
 typedef struct {
-    uint8_t attack, defense, moves, range, cost, tech, becomes;
+    uint8_t attack, defense, moves, range;
+    uint16_t cost;
+    uint8_t tech, becomes;
     const char *name;
 } UnitInfo;
 #define UNIT_TABLE { \
@@ -405,14 +410,17 @@ typedef struct {
     [U_IRONCLAD]  = {32, 30, 6, 2, 115, K_STEAM, U_BATTLESHIP, "Ironclad"}, \
     [U_CARAVAN]   = {0, 0, 2, 0, CARAVAN_COST, K_CURRENCY, U_CARAVAN, "Caravan"}, \
     [U_RIFLEMAN]  = {24, 27, 2, 1, 80, K_RIFLING, U_RIFLEMAN, "Riflemen"}, \
-    [U_TANK]      = {38, 28, 5, 1, 120, K_COMBUSTION, U_TANK, "Tanks"}, \
+    [U_TANK]      = {38, 28, 5, 1, 120, K_COMBUSTION, U_ARMOR, "Tanks"}, \
     [U_ARTILLERY] = {36, 10, 2, 2, 110, K_RIFLING, U_ARTILLERY, "Artillery"}, \
     [U_FIGHTER]   = {26, 26, 1, AIR_REACH, 110, K_FLIGHT, U_FIGHTER, "Fighter"}, \
-    [U_BOMBER]    = {44, 16, 1, AIR_REACH, 150, K_FLIGHT, U_BOMBER, "Bomber"}, \
+    [U_BOMBER]    = {44, 16, 1, AIR_REACH, 150, K_FLIGHT, U_STEALTH, "Bomber"}, \
     [U_TRANSPORT] = {0, 26, 8, 0, 90, K_COMBUSTION, U_TRANSPORT, "Transport"}, \
     [U_DESTROYER] = {36, 32, 8, 1, 120, K_COMBUSTION, U_DESTROYER, "Destroyer"}, \
     [U_BATTLESHIP] = {54, 46, 6, 2, 190, K_ELECTRICITY, U_BATTLESHIP, "Battleship"}, \
-    [U_CARRIER]   = {0, 36, 6, 0, 170, K_FLIGHT, U_CARRIER, "Carrier"} }
+    [U_CARRIER]   = {0, 36, 6, 0, 170, K_FLIGHT, U_CARRIER, "Carrier"}, \
+    [U_STEALTH]   = {50, 30, 1, STEALTH_REACH, 220, K_COMPUTERS, U_STEALTH, "Stealth Bomber"}, \
+    [U_ARMOR]     = {56, 42, 6, 1, 180, K_ROCKETRY, U_ARMOR, "Modern Armor"}, \
+    [U_NUKE]      = {99, 0, 1, STEALTH_REACH, NUKE_COST, K_ROCKETRY, U_NUKE, "Nuke"} }
 // What a unit can become instead, for a person to choose.
 #define ALSO_TABLE {[U_WARRIOR] = U_SWORDSMAN, [U_ARCHER] = U_MUSKETEER}
 #define GALLEY_ROOM 4               // units it can carry
@@ -421,6 +429,24 @@ typedef struct {
 
 // Planes strike from their city or carrier and come back. They cannot take a city.
 #define AIR_REACH 8                 // tiles, there and back, or to another base
+#ifndef STEALTH_REACH
+#define STEALTH_REACH 24
+#endif
+#ifndef SHIP_LOSES_MOST
+#define SHIP_LOSES_MOST 5          // turns that bombs can cost one ship in all
+#endif
+#ifndef NUKE_COST
+#define NUKE_COST 3000              // close to half a part of a ship; gold cannot hurry it
+#endif
+#ifndef NUKE_SET_BACK
+#define NUKE_SET_BACK 5             // turns a ship loses when one hits its launch site
+#endif
+#define SHIELD_PERCENT 50          // of nukes that a Missile Shield stops, as far as flak reaches
+#define COMMAND_PERCENT 90         // the same for whoever holds Sky Command
+#ifndef SHIELD_COST
+#define SHIELD_COST 220
+#endif
+#define NUKE_GRUDGE 15              // everybody's, for whoever drops one
 #define AIR_SIGHT 2                 // what one sees around where it flies
 #define CITY_PLANES 4               // that can wait in one city
 #define CARRIER_ROOM 3
@@ -463,7 +489,8 @@ typedef struct { uint16_t cost; uint8_t tech, upkeep; const char *name, *help; }
     [B_POWER]      = {POWER_COST, K_ELECTRICITY, 2, "Power Plant", "+50% output (coal, oil)"}, \
     [B_HOSPITAL]   = {HOSPITAL_COST, K_MEDICINE, 1, "Hospital", "Less food to grow, heals units in it"}, \
     [B_EXCHANGE]   = {EXCHANGE_COST, K_ECONOMICS, 0, "Stock Exchange", "+50% gold, after a Bank"}, \
-    [B_LAB]        = {LAB_COST, K_COMPUTERS, 2, "Research Lab", "+50% science, after a University"} }
+    [B_LAB]        = {LAB_COST, K_COMPUTERS, 2, "Research Lab", "+50% science, after a University"}, \
+    [B_SHIELD]     = {SHIELD_COST, K_RADIO, 1, "Missile Shield", "Stops half the nukes nearby"} }
 
 // One of each in the world. They work for whoever holds the city: most in all their cities, two only where they stand.
 #define GREAT_WALL_PERCENT 50       // at the center of each city, on top of its own walls
@@ -502,7 +529,8 @@ typedef struct { uint16_t cost; uint8_t tech, upkeep; const char *name, *help; }
     [W_DAM]        = {480, K_ELECTRICITY, 0, "Great Dam", "+25% production in cities"}, \
     [W_BROADCAST]  = {500, K_RADIO, 0, "World Broadcast", "Friends stay fond of you"}, \
     [W_EXHIBITION] = {440, K_INDUSTRY, 0, "Great Exhibition", "Caravans bring twice as much"}, \
-    [W_TELESCOPE]  = {600, K_COMPUTERS, 0, "Space Telescope", "Ship parts cost 25% less"} }
+    [W_TELESCOPE]  = {600, K_COMPUTERS, 0, "Space Telescope", "Ship parts cost 25% less"}, \
+    [W_COMMAND]    = {560, K_FLIGHT, 0, "Sky Command", "Missile Shields stop 90%"} }
 
 // Great people: renown each turn is 1 for each temple, monument, library and university.
 #define WONDER_RENOWN 3

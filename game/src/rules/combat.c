@@ -5,6 +5,7 @@
 #include "city.h"
 #include "government.h"
 #include "map.h"
+#include "nuke.h"
 #include "players.h"
 #include "rules.h"
 #include "space.h"
@@ -20,7 +21,7 @@ int combat_center_at(const Game *g, Point at)
 }
 
 static bool is_rider(int type) { return type == U_HORSEMAN || type == U_KNIGHT || type == U_CAVALRY; }
-static bool is_siege(int type) { return type == U_CATAPULT || type == U_CANNON || type == U_ARTILLERY || type == U_BOMBER; }
+static bool is_siege(int type) { return type == U_CATAPULT || type == U_CANNON || type == U_ARTILLERY || type == U_BOMBER || type == U_STEALTH; }
 
 // How much stronger one kind is when another attacks it, in percent.
 int combat_against(int attacker_type, int defender_type)
@@ -204,6 +205,7 @@ FightResult combat_attack(Game *g, int unit, Point at)
 {
     if (!combat_can_attack(g, unit, at)) return FIGHT_NONE;
     Unit *u = &g->units[unit];
+    if (u->type == U_NUKE) return nuke_drop(g, unit, at);
     int soldier = unit_soldier_at(g, at), center = combat_center_at(g, at);
     uint8_t *hurt = soldier >= 0 ? &g->units[soldier].damage : &g->cities[center].damage;
     int attack = combat_attack_strength(g, unit, at), defense = combat_defense_strength(g, u->type, at);
@@ -224,6 +226,7 @@ FightResult combat_attack(Game *g, int unit, Point at)
         if (soldier >= 0 && *hurt >= HEALTH) { unit_remove(g, soldier); e.extra = 1; }
         event_add(g, e);
         if (e.extra) unit_won(g, unit);
+        if (u->type == U_STEALTH && center >= 0 && city_has(&g->cities[center], B_LAUNCH)) space_hit(g, g->cities[center].owner, u->owner, SHIP_SET_BACK);
         if (unit_is_plane(u->type)) air_shot_back(g, unit, other, at);
         return FIGHT_SHOT;
     }

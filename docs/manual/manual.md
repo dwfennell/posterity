@@ -34,7 +34,7 @@ Hold enough of all the land: {DOM_LAND}% of one land and {DOM_CONTINENTS}% of co
 Hold every capital, yours too: the first city of each people.
 
 ## The space race
-Learn {LAUNCH_TECH} and build a Launch Site. Then any of your cities can make the three parts of a ship: the Engine ({ENGINE_TECH}), Guidance ({GUIDANCE_TECH}) and Life Support ({LIFE_TECH}). Each takes {PART_COST} production, and nothing can hurry it. With the third part the ship leaves, and you win when it arrives {SHIP_TURNS} turns later. Lose the city with the Launch Site before that, and it is all lost. Everyone hears how far you are, and all but your friends come to stop you.
+Learn {LAUNCH_TECH} and build a Launch Site. Then any of your cities can make the three parts of a ship: the Engine ({ENGINE_TECH}), Guidance ({GUIDANCE_TECH}) and Life Support ({LIFE_TECH}). Each takes {PART_COST} production, and nothing can hurry it. With the third part the ship leaves, and you win when it arrives {SHIP_TURNS} turns later. Lose the city with the Launch Site before that, and it is all lost. See *Stopping a winner*. All but your friends come to stop you.
 
 ## The Trade League
 Learn {LEAGUE_TECH}, and have open trade offices in {LEAGUE_PERCENT}% of all foreign cities, but at least {LEAGUE_LEAST}. Lead for {LEAGUE_TURNS} turns in all, and you win. War shuts offices until there is peace. If that costs you the lead, you lose a turn of it every {LEAGUE_FADES}. After {LEAGUE_NEAR} turns others go to war for that. See *Caravans*.
@@ -230,7 +230,11 @@ Choose anything you like, even far away. The game shows what to learn first. Som
 
 {table techs-modern}
 
+# Modern buildings
+
 {table buildings-modern}
+
+**Flak Guns** protect their city from planes, and **Missile Shields** from nukes: see *Planes* and *Nukes*.
 
 # Soldiers
 
@@ -246,7 +250,7 @@ Choose anything you like, even far away. The game shows what to learn first. Som
 
 Walk onto a galley or galleon to board it. To land, point the boat at the shore and press A. Boarding and landing take the rest of the turn. A galley has room for {GALLEY_ROOM} units, a galleon for {GALLEON_ROOM} and a transport for {TRANSPORT_ROOM}. If it sinks, everyone aboard is lost. **Beside one of your cities**, boats can become newer ones for gold: galleys become galleons, then transports. War galleys become frigates, ironclads and at last battleships.
 
-# Planes and helpers
+# Planes
 
 {table planes}
 
@@ -257,6 +261,32 @@ Planes live in your cities, up to {CITY_PLANES} in each, and on carriers, up to 
 - **Anywhere else** to look around.
 
 **They shoot back.** Fighters rise against planes within {FIGHTER_GUARDS} tiles of their base, even when they hold. Flak guns protect {FLAK_REACH} tiles around a city's center. Riflemen, tanks and modern warships shoot at planes that strike them. If a city falls or a carrier sinks, its planes are lost.
+
+**Stealth bombers** fear only fighters: no gun can hit them. Each hit on a Launch Site delays a ship on its way by {SHIP_SET_BACK} turn.
+
+# Nukes
+
+{sprites nuke stealth armor}
+
+Learn {LAUNCH_TECH} to build one. It takes {NUKE_COST} production, and gold cannot hurry it. It waits in a city like a plane, and flies once.
+
+## Where it falls
+
+- Everyone within a tile dies, yours too, and farms, roads and forts are gone.
+- A city loses half its people, its Walls and many buildings. It is open to attack, but a soldier must still walk in.
+- A ship on its way is delayed {NUKE_SET_BACK} turns, if that is where its Launch Site stands.
+
+## What it costs you
+
+All your alliances end, and everybody will hate you, even if the nuke is stopped.
+
+## Missile Shields
+
+A Missile Shield stops {SHIELD_PERCENT}% of the nukes that fall within {FLAK_REACH} tiles of its city's center. For whoever holds the wonder *Sky Command*, it is {COMMAND_PERCENT}%. Point at a place, and the bar below shows the chance before you press A.
+
+> Rivals use nukes only to stop a ship on its way. If you send one, build a shield first.
+
+# Helpers
 
 {table helpers}
 
@@ -411,6 +441,24 @@ You are at peace with everyone you meet. For {TRUCE_TURNS} turns after that, or 
 **A demand for gold** often comes before war. Pay for a new treaty, or risk it. They may not dare if you look strong. Ashfolk never ask.
 
 ![Talking to a friendly rival](talk-close.png)
+
+# Stopping a winner
+
+Everyone hears when somebody is close to winning. You still have some turns.
+
+## They hold the land
+Take a city or two. Below {DOM_LAND}% of one land, or what your kind of world needs, their count stops.
+
+## Their ship is on its way
+Take the city with the Launch Site, and the ship is lost. To win time, bomb it: {SHIP_SET_BACK} turn for each hit of a stealth bomber, {NUKE_SET_BACK} for a nuke, but {SHIP_LOSES_MOST} at most for one ship.
+
+## They lead the Trade League
+Declare war, and ask your friends to. That shuts the trade offices they have in your cities.
+
+## They hold the capitals
+Keep your own well guarded, or take one back.
+
+> Before the end, see who is ahead: the note every {STANDINGS_EVERY} turns tells you.
 
 # Good advice
 

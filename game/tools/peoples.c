@@ -52,7 +52,7 @@ int main(int argc, char **argv)
                 case EVENT_SHOT: q->shots++; break;
                 case EVENT_FOUNDED: q->founded++; break;
                 case EVENT_ALLIED: q->allied++; r[e->other].allied++; break;
-                case EVENT_BUILT: q->built[e->what]++; if (ITEM_IS_WONDER(e->what)) q->wonders++; if (ITEM_IS_UNIT(e->what) && unit_is_boat(e->what - 1)) q->boats++; break;
+                case EVENT_BUILT: q->built[e->what]++; if (ITEM_IS_WONDER(e->what)) q->wonders++; if (ITEM_IS_UNIT(e->what) && unit_is_boat(UNIT_OF(e->what))) q->boats++; break;
                 case EVENT_TECH: if (!q->tech[e->what]) q->tech[e->what] = g.turn, q->order[e->what] = ++q->techs; break;
                 }
             }

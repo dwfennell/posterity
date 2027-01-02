@@ -69,6 +69,10 @@
 #define IDLE_GOLD 127               // with this much and nothing left to build, a city makes soldiers
 #define PLANE_CITIES 2              // cities for each plane, and one more
 #define PLANE_WORTH 120
+#define SHIP_BOMBERS 4              // stealth bombers against a ship
+#define SHIP_BOMBER_WORTH 150
+#define NUKE_WORTH 110              // one at a time, and only once their ship flies
+#define SHIELD_SHIP_WORTH 170       // a Missile Shield where the ship is
 #define CARRIER_LEAST 2             // planes, before a carrier is worth it
 #define CARRIERS_MOST 2
 #define CARRIER_WORTH 94

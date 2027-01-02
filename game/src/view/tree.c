@@ -106,6 +106,7 @@ void tree_describe(TreeText *out, const Game *g, int tech)
         if (u->tech != tech) continue;
         if (i == U_CARAVAN) SAY(out->lines[n++], "%s: Trades far away or helps a wonder", u->name);
         else if (i == U_CARRIER) SAY(out->lines[n++], "%s: %d planes fly from it", u->name, CARRIER_ROOM);
+        else if (i == U_NUKE) SAY(out->lines[n++], "%s: Ruins all. Nobody forgives it", u->name);
         else if (unit_capacity(i)) SAY(out->lines[n++], "%s: carries %d over the sea", u->name, unit_capacity(i));
         else {
             char stats[24];

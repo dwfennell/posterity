@@ -48,6 +48,43 @@ def bomber(P):
     return p
 
 
+def stealth(P):
+    """From above and behind, over the sea at night: one dark wing with a saw-toothed back."""
+    p = P("NIGHT", "NIGHT_LT")
+    p.poly("STEEL_DK", (46, 15), (18, 1), (13, 3), (18, 9), (12, 11), (18, 17), (10, 19), (15, 26), (7, 29), (12, 35), (5, 41), (9, 46))
+    p.poly("STEEL", (46, 15), (18, 1), (14.6, 2.6), (22, 9), (17, 11), (23, 16), (17, 19), (30, 20))
+    p.poly("STONE_DK", (19, 22), (28, 14), (43, 15), (31, 24)); p.poly("STEEL", (26, 17), (30, 14.6), (42, 15.4), (32, 19))
+    p.poly("ICE", (36, 15.6), (40, 15.8), (36.6, 18), (33, 17.6)); p.box("INK", 36.4, 15.4, 37.4, 18)
+    p.poly("INK", (23, 14), (28, 12.4), (29, 14), (24, 16)); p.poly("INK", (22, 24), (28, 22), (29, 24), (23, 26.4))
+    p.poly("TEAM0", (19, 4), (27, 8), (25, 9.4), (18.4, 6)); p.poly("TEAM0", (13, 37), (22, 30.6), (23, 33), (13.4, 40)); p.poly("TEAM0_DK", (13.4, 40), (23, 33), (22.4, 34.6), (13, 42))
+    return p
+
+
+def armor(P):
+    """Low and wide, its turret all flat plates, and the gun toward us."""
+    p = P("THATCH", "FIELD_DK")
+    p.poly("INK", (0, 45), (0, 30), (5, 26), (15, 26), (16, 45)); p.poly("INK", (34, 45), (34, 27), (43, 26), (48, 30), (48, 45))
+    for y in (30, 34, 38, 42): p.box("STEEL_DK", 1, y, 11, y + 2.2); p.box("STEEL", 1, y, 6, y + 1); p.box("STEEL_DK", 38, y, 47, y + 2.2)
+    p.poly("TEAM0_DK", (8, 30), (40, 30), (43, 36), (36, 43), (13, 43), (6, 36)); p.poly("TEAM0", (8, 30), (40, 30), (43, 35), (5, 35)); p.poly("TEAM0", (6, 36), (24, 36), (24, 43), (13, 43))
+    p.box("SNOW", 8, 32, 11, 34); p.box("SNOW", 37, 32, 40, 34)
+    p.poly("TEAM0_DK", (4, 27), (11, 14), (37, 14), (45, 26), (36, 31), (14, 31)); p.poly("TEAM0", (4, 27), (11, 14), (26, 14), (24, 31), (14, 31)); p.poly("STEEL", (11, 14), (14, 11), (34, 11), (37, 14))
+    p.line("INK", 1, (4.6, 26.6), (23, 23), (44, 26))
+    p.box("STEEL_DK", 14, 6, 22, 12); p.box("STEEL", 14, 6, 18, 12); p.box("INK", 15, 7.4, 20, 9); p.line("INK", 1.8, (18, 5), (8, 3)); p.box("STEEL_DK", 29, 7, 34, 12); p.line("STEEL_DK", 1, (39, 14), (41, 0))
+    p.line("STEEL_DK", 6, (25, 22), (19, 33)); p.line("STEEL", 2.4, (24, 21), (18, 32)); p.oval("STEEL", 14, 29.6, 23, 38.6); p.oval("INK", 15.6, 31.2, 21.4, 37)
+    return p
+
+
+def nuke(P):
+    """Leaving its silo, on fire and smoke."""
+    p = P("NIGHT", "NIGHT_LT")
+    for x, y, r in ((6, 43, 8), (17, 45, 7), (42, 43, 8), (31, 45, 7)): p.oval("STONE_DK", x - r, y - r, x + r, y + r); p.oval("SNOW", x - r, y - r, x + r - 2.4, y + r - 3)
+    p.poly("FIRE", (19, 30), (29, 30), (34, 42), (24, 48), (14, 42)); p.poly("MARK", (21, 30), (27, 30), (29.6, 39), (24, 46), (18.4, 39)); p.poly("SNOW", (22.4, 30), (25.6, 30), (24, 39))
+    p.box("SNOW", 18.4, 11, 26, 30); p.box("STEEL", 26, 11, 29.6, 30); p.poly("STEEL_DK", (18.4, 11), (23, 0.6), (25, 0.6), (29.6, 11)); p.poly("STEEL", (18.4, 11), (23, 0.6), (24, 0.6), (23.4, 11))
+    p.box("TEAM0", 18.4, 14, 26, 18); p.box("TEAM0_DK", 26, 14, 29.6, 18); p.box("INK", 18.4, 22, 29.6, 23.2)
+    p.poly("TEAM0", (18.4, 23), (12, 32), (18.4, 30)); p.poly("TEAM0_DK", (29.6, 23), (36, 32), (29.6, 30))
+    return p
+
+
 def transport(P):
     """A big steamer with cranes at both ends and landing boats along its side."""
     p = P("ICE", "ICE_DK"); sea(p, (2, 43, 9), (17, 44, 8), (33, 43, 10))
@@ -203,5 +240,5 @@ def ring(p, y):
     p.oval("STONE", 31, y + .6, 40, y + 9.4); p.oval("STEEL_DK", 34, y + 3.4, 37, y + 6.4)
 
 
-UNITS = [fighter, bomber, transport, destroyer, battleship, carrier]
+UNITS = [fighter, bomber, transport, destroyer, battleship, carrier, stealth, armor, nuke]
 TECHS = [flight, radio, medicine, economics, computers, rocketry]

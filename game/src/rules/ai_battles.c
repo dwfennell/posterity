@@ -9,7 +9,7 @@ static struct {
     Point place[PLACES];
     int prize[PLACES], count, at, tried;
     int next;                       // who attacks in the next step, or -1
-    bool ready;
+    bool ready, ship;               // ship: an enemy's flies, and stealth bombers are for that
     Point left[PLACES];             // where they found it better to wait
     int left_count;
     PathField way;                  // to the place they fight over now
@@ -24,7 +24,8 @@ bool ai_stay_away(Point at)
 static bool may_fight(const Game *g, int unit)
 {
     const Unit *u = &g->units[unit];
-    return u->active && u->owner == ai.player && u->moves && (unit_is_soldier(u->type) ? !unit_aboard(g, unit) : unit_of(g, u)->range > 1 && !(unit_is_plane(u->type) && u->damage >= PLANE_HURT));
+    if (battles.ship && u->type == U_STEALTH) return false;
+    return u->active && u->owner == ai.player && u->moves && (unit_is_soldier(u->type) ? !unit_aboard(g, unit) : unit_of(g, u)->range > 1 && u->type != U_NUKE && !(unit_is_plane(u->type) && u->damage >= PLANE_HURT));
 }
 
 static void add_place(const Game *g, const int16_t *own, int count, Point at)
@@ -55,6 +56,7 @@ static void find_battles(const Game *g)
     battles.ready = false;
     battles.next = -1;
     battles.tried = battle_tried();
+    battles.ship = ai_ship_to_stop(g, true) >= 0;
     for (int i = 0; i < g->unit_count; i++) if (may_fight(g, i)) own[count++] = i;
     if (count < 2) return;
     for (int i = 0; i < g->city_count; i++) if (at_war(g, ai.player, g->cities[i].owner)) add_place(g, own, count, g->cities[i].center);

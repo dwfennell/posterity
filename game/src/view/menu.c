@@ -221,7 +221,7 @@ static void describe_order(Menu *m, const Game *g, int unit)
     case DO_UPGRADE: case DO_UPGRADE_ALSO: describe_upgrade(m, g, unit, unit_upgrade_type(u->type, value - DO_UPGRADE)); break;
     case DO_JOIN:
         if (line->on) SAY(m->note, "Three become one: +%d%%, and it is for good.", SQUAD_PERCENT);
-        else SAY(m->note, "Needs 2 more %s beside it, with moves.", t->name);
+        else SAY(m->note, "Needs 2 more %s beside, with moves.", t->name);
         break;
     case DO_SKIP: SAY(m->note, "Done for now. Back again next turn."); break;
     case DO_WAKE: SAY(m->note, "Ready for new orders."); break;
@@ -243,6 +243,8 @@ void menu_orders(Menu *m, const Game *g, int unit)
     menu_clear(m, name);
     bool boat = unit_is_boat(u->type);
     bool plane = unit_is_plane(u->type);
+    if (u->type == U_NUKE) SAY(m->info[1], "One use. Ruins all. Nobody will forgive you.");
+    if (u->type == U_STEALTH) SAY(m->info[1], "Only fighters can hit it. Delays ships.");
     if (plane) SAY(m->info[0], "Point at a place, up to %d tiles away.", unit_of(g, u)->range);
     else add_attacks(m, g, unit);
     for (int i = unit_cargo(g, unit, -1); i >= 0; i = unit_cargo(g, unit, i))
@@ -283,13 +285,14 @@ static void describe(Menu *m, const Game *g, int player, int item)
 {
     if (ITEM_IS_UNIT(item)) {
         const OwnUnit *own = own_unit(g, player);
-        if (own && own->type == item - 1 && unit_is_civilian(item - 1)) SAY(m->note, "%s.", own->better);
-        else if (item - 1 == U_SETTLER) SAY(m->note, "Founds a city. Takes %d people along.", SETTLER_PEOPLE);
-        else if (item - 1 == U_WORKER) SAY(m->note, "Builds farms, mines and roads.");
-        else if (item - 1 == U_CARAVAN) SAY(m->note, "Trades far away, or adds %d to a wonder.", CARAVAN_COST);
-        else if (unit_capacity(item - 1)) SAY(m->note, "Carries %d units over the sea.", unit_capacity(item - 1));
-        else if (item - 1 == U_CARRIER) SAY(m->note, "Carries %d planes. They fly from it.", CARRIER_ROOM);
-        else unit_stats(g, player, item - 1, m->note, sizeof m->note);
+        if (own && own->type == UNIT_OF(item) && unit_is_civilian(UNIT_OF(item))) SAY(m->note, "%s.", own->better);
+        else if (UNIT_OF(item) == U_SETTLER) SAY(m->note, "Founds a city. Takes %d people along.", SETTLER_PEOPLE);
+        else if (UNIT_OF(item) == U_WORKER) SAY(m->note, "Builds farms, mines and roads.");
+        else if (UNIT_OF(item) == U_CARAVAN) SAY(m->note, "Trades far away, or adds %d to a wonder.", CARAVAN_COST);
+        else if (unit_capacity(UNIT_OF(item))) SAY(m->note, "Carries %d units over the sea.", unit_capacity(UNIT_OF(item)));
+        else if (UNIT_OF(item) == U_NUKE) SAY(m->note, "One use. Ruins all. Nobody forgives it.");
+        else if (UNIT_OF(item) == U_CARRIER) SAY(m->note, "Carries %d planes. They fly from it.", CARRIER_ROOM);
+        else unit_stats(g, player, UNIT_OF(item), m->note, sizeof m->note);
     } else if (ITEM_IS_BUILDING(item)) SAY(m->note, "%s", building_info(g, player, BUILDING_OF(item))->help);
     else if (ITEM_IS_WONDER(item)) SAY(m->note, "Wonder: %s.", WONDERS_OF_THE_WORLD[WONDER_OF(item)].help);
     else if (ITEM_IS_PART(item)) SAY(m->note, "%s.", SHIP[item - ITEM_PART(0)].help);
@@ -301,9 +304,9 @@ void menu_city(Menu *m, const Game *g, int city)
     const City *c = &g->cities[city];
     menu_clear(m, city_name(g, city));
     m->team = c->owner;
-    enum { FIRST = ITEM_WEALTH, LATE = BUILDING_TYPES - BUILDINGS_ROOM, SHIPS = FIRST + LATE + WONDERS, ALL = SHIPS + SHIP_PARTS };
-    for (int n = 1; n <= ALL; n++) {        // units, buildings, wonders, parts of a ship, and gold comes last
-        int item = n < FIRST ? n : n < FIRST + LATE ? ITEM_BUILDING(BUILDINGS_ROOM + n - FIRST) : n < SHIPS ? ITEM_WONDER(n - FIRST - LATE) : n < ALL ? ITEM_PART(n - SHIPS) : ITEM_WEALTH;
+    enum { FIRST = ITEM_WEALTH, LATE = BUILDING_TYPES - BUILDINGS_ROOM, SHIPS = FIRST + LATE + WONDERS, MORE = UNIT_TYPES - UNITS_ROOM, ALL = SHIPS + SHIP_PARTS };
+    for (int n = 1 - MORE; n <= ALL; n++) {     // units, buildings, wonders, parts of a ship, and gold comes last
+        int item = n < 1 ? ITEM_UNIT(UNITS_ROOM - n) : n < FIRST ? n : n < FIRST + LATE ? ITEM_BUILDING(BUILDINGS_ROOM + n - FIRST) : n < SHIPS ? ITEM_WONDER(n - FIRST - LATE) : n < ALL ? ITEM_PART(n - SHIPS) : ITEM_WEALTH;
         const char *lacks = city_lacks(g, city, item);
         if (lacks && ITEM_IS_BUILDING(item) && !city_has(c, BUILDING_OF(item)) && tech_known(g, c->owner, building_info(g, c->owner, BUILDING_OF(item))->tech)) {
             menu_add(m, item, false, " %-16s  --", item_name(g, c->owner, item));

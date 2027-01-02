@@ -181,6 +181,7 @@ bool ai_go_look(Game *g, int unit, Point *goals, int count, int reach, bool spli
 bool ai_explore_sea(Game *g, int unit);
 bool ai_run_galley(Game *g, int unit);
 bool ai_run_warship(Game *g, int unit);
+int ai_ship_to_stop(const Game *g, bool flying);           // ai.c: an enemy's city with a launch site that it knows of, or -1
 bool ai_needs_carrier(const Game *g);        // its war is out of reach for planes from its cities
 bool ai_board_carrier(Game *g, int plane);
 

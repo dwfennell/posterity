@@ -12,7 +12,7 @@ int  air_count(const Game *g, Point base);                  // planes that wait 
 int  air_room(const Game *g, Point base);                   // how many can
 AirTrip air_trip(const Game *g, int unit, Point to);        // what flying there would be
 FightResult air_fly(Game *g, int unit, Point to);           // does it; FIGHT_NONE unless it struck
-int  air_guns(const Game *g, int player, Point at, int *shooter);       // the best they have there against planes, or 0; shooter: a unit, or -1 for guns
+int  air_guns(const Game *g, int plane, int player, Point at, int *shooter);    // the best they have there against planes of that type, or 0; shooter: a unit, or -1 for guns
 int  air_danger(const Game *g, int unit, Point at);         // damage it can expect there, or HEALTH if it might not come back
 void air_shot_back(Game *g, int unit, int player, Point at);            // after a strike on them; the plane may be lost
 void air_ground(Game *g);                                   // planes with nowhere to land are gone

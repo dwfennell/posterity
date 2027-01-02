@@ -17,14 +17,14 @@
 bool unit_is_civilian(int type) { return type == U_SETTLER || type == U_WORKER || type == U_GREAT || type == U_CARAVAN; }
 
 bool unit_is_boat(int type) { return (type >= U_GALLEY && type <= U_FRIGATE) || type == U_GALLEON || type == U_IRONCLAD || (type >= U_TRANSPORT && type <= U_CARRIER); }
-bool unit_is_plane(int type) { return type == U_FIGHTER || type == U_BOMBER; }
-bool unit_is_soldier(int type) { return (type > U_SCOUT && type < U_GALLEY) || type == U_RIFLEMAN || type == U_TANK || type == U_ARTILLERY; }
+bool unit_is_plane(int type) { return type == U_FIGHTER || type == U_BOMBER || type == U_STEALTH || type == U_NUKE; }
+bool unit_is_soldier(int type) { return (type > U_SCOUT && type < U_GALLEY) || type == U_RIFLEMAN || type == U_TANK || type == U_ARTILLERY || type == U_ARMOR; }
 int unit_needs(int type)
 {
     if (type == U_HORSEMAN || type == U_KNIGHT || type == U_CAVALRY) return GOOD_HORSES;
     if (type == U_SWORDSMAN || type == U_CATAPULT || type == U_PIKEMAN) return GOOD_IRON;
     if (type == U_MUSKETEER || type == U_CANNON || type == U_RIFLEMAN || type == U_ARTILLERY) return GOOD_SALTPETER;
-    return type == U_IRONCLAD ? GOOD_COAL : type == U_TANK || unit_is_plane(type) || (type >= U_TRANSPORT && type <= U_CARRIER) ? GOOD_OIL : GOOD_NONE;
+    return type == U_IRONCLAD ? GOOD_COAL : type == U_TANK || type == U_ARMOR || unit_is_plane(type) || (type >= U_TRANSPORT && type <= U_CARRIER) ? GOOD_OIL : GOOD_NONE;
 }
 int unit_capacity(int type) { return type == U_GALLEY ? GALLEY_ROOM : type == U_GALLEON ? GALLEON_ROOM : type == U_TRANSPORT ? TRANSPORT_ROOM : 0; }
 

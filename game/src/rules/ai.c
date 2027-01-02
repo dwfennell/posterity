@@ -6,6 +6,7 @@
 #include "ai_parts.h"
 
 #include "air.h"
+#include "space.h"
 #include "caravan.h"
 #include "city.h"
 #include "great.h"
@@ -47,12 +48,45 @@ static bool run_caravan(Game *g, int unit)
 }
 
 // It strikes what is in reach, or else moves up to where the army is going, or has a look there.
+int ai_ship_to_stop(const Game *g, bool flying)
+{
+    int best = -1, left = 99;
+    for (int i = 0; i < g->city_count; i++) {
+        const City *c = &g->cities[i];
+        if (!city_has(c, B_LAUNCH) || !at_war(g, ai.player, c->owner) || !knows(g, ai.player, c->center) || (flying && (!space_flying(g, c->owner) || !space_loses(g, c->owner)))) continue;
+        int turns = space_flying(g, c->owner) ? space_turns(g, c->owner) : 98;
+        if (turns < left) left = turns, best = i;
+    }
+    return best;
+}
+
+// Bombs on the launch site of a ship that flies, or else closer to it. True if that is what this plane is for now.
+static bool stop_ship(Game *g, int unit)
+{
+    const Unit *u = &g->units[unit];
+    int site = ai_ship_to_stop(g, false), best = -1;
+    if ((u->type != U_STEALTH && u->type != U_NUKE) || site < 0 || ai_forgets(g, ai.player, SLIP_BATTLE, site + 1)) return false;
+    Point at = g->cities[site].center;
+    int nearest = far(u->at, at);
+    if (nearest <= unit_of(g, u)->range) {
+        if (!space_flying(g, g->cities[site].owner) || !space_loses(g, g->cities[site].owner) || air_danger(g, unit, at) >= HEALTH) return false;
+        air_fly(g, unit, at);
+        return true;
+    }
+    for (int i = 0; i < g->city_count; i++) {
+        if (!mine(g, i) || far(g->cities[i].center, at) >= nearest || air_trip(g, unit, g->cities[i].center) != AIR_LAND) continue;
+        nearest = far(g->cities[i].center, at), best = i;
+    }
+    if (best >= 0) air_fly(g, unit, g->cities[best].center);
+    return best >= 0;
+}
+
 static bool run_plane(Game *g, int unit)
 {
     const Unit *u = &g->units[unit];
     const Player_State *p = &g->players[ai.player];
     Point at, front;
-    if (u->damage >= PLANE_HURT) return false;
+    if (u->damage >= PLANE_HURT || stop_ship(g, unit) || u->type == U_NUKE) return false;
     if (ai_find_attack(g, unit, &at)) { air_fly(g, unit, at); return false; }
     if (p->target_city >= g->city_count || mine(g, p->target_city)) return false;
     front = g->cities[p->target_city].center;

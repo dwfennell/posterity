@@ -6,7 +6,7 @@ the land against up to three rivals who have plans of their own.
 
 ![Turn 83: red cities among hills with mines, fields, trading posts on a river and a marching army](docs/demo/shots/hero.png)
 
-**[Read the manual](docs/manual/posterity-manual.pdf)**: 28 pages, from your first turns to every unit and wonder.
+**[Read the manual](docs/manual/posterity-manual.pdf)**: 36 pages, from your first turns to every unit and wonder.
 
 It is written in C with [libdragon](https://github.com/DragonMinded/libdragon) and
 runs as an ordinary N64 ROM, tried in the Ares emulator and on a real console with a
@@ -16,7 +16,7 @@ SummerCart64.
 
 - **Cities that spread by themselves.** Houses leave rivers and farms free, wrap
   around hills and grow denser as people move in.
-- **29 kinds of unit, 18 buildings, 34 technologies.** Workers add farms, mines,
+- **32 kinds of unit, 19 buildings, 34 technologies.** Workers add farms, mines,
   lumber camps, fisheries or trading posts, and lay roads. Everyone goes twice as far
   along roads, and along rivers once they know Sailing. Cities joined by either trade with each other. With Steam they
   lay railroads, which carry their owner four times as far.
@@ -24,6 +24,8 @@ SummerCart64.
 - **Planes and modern ships.** Fighters and bombers fly from cities and carriers, strike and come home.
   Fighters, flak guns and warships shoot back. Destroyers, transports and battleships take over the sea.
   From frigates on, warships shell towns and soldiers on the shore.
+- **The last age of war.** Stealth bombers fear only fighters, and delay a ship on its way to the stars. Modern armor
+  takes over from tanks. A nuke ruins a city, and nobody forgives whoever drops it. Missile Shields stop half of them.
 - **Cities for the modern age.** Power plants run on coal or oil, hospitals help cities grow and heal
   soldiers, and stock exchanges and research labs crown what banks and universities began.
 - **Borders** you can see, around all the land your cities reach. Once a people knows Feudalism, its land is closed to all but friends, allies
@@ -36,7 +38,7 @@ SummerCart64.
   and learns more, and a Guild Council makes things faster. In the modern age Fascism, Democracy
   and Communism each take one of these further. All have a cost, and changing brings two turns
   of unrest.
-- **Twenty wonders**, one of each in the world and one to a city. Eighteen help a whole people, two
+- **Twenty-one wonders**, one of each in the world and one to a city. Nineteen help a whole people, two
   help only the city that built them, and three of them are about government. Gold can finish one. And **great people**, born where
   there is culture, who each do one great thing: study, build or trade.
 - **Caravans** that trade for gold, more the further they go and half as much again in other
@@ -77,7 +79,7 @@ There are five ways to win:
 |---|---|
 | Dominion | Hold enough of all the land: 62% of one land, 59% of islands and 61% of continents, or 50%, 47% and 47% when they are large. Keep it for 5 more turns |
 | Conquest | Hold every people's first city, your own included |
-| Space race | Build a launch site and the three parts of a ship, then hold that city for the 10 turns it travels, while everyone comes to stop you |
+| Space race | Build a launch site and the three parts of a ship, then hold that city for the 10 turns it travels, while everyone comes to stop you. Bombs on it can delay it by 5 turns |
 | Trade League | Learn Economics and keep trade offices open in 45% of all foreign cities for 12 turns. Caravans open them, and war shuts them |
 | Score | Have the best one at turn 200 |
 

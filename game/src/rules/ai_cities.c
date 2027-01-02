@@ -7,6 +7,7 @@
 #include "city.h"
 #include "league.h"
 #include "space.h"
+#include "ties.h"
 
 static const int8_t AIM_ARMY[WAYS] = {[WAY_LAND] = 12, [WAY_CONQUEST] = 12, [WAY_SPACE] = 4, [WAY_LEAGUE] = 4};
 
@@ -149,7 +150,7 @@ typedef struct {
 static void take_stock(const Game *g, int player, Stock *s)
 {
     memset(s, 0, sizeof *s);
-    for (int i = 0; i < g->city_count; i++) if (g->cities[i].owner == player && ITEM_IS_UNIT(g->cities[i].item)) s->of[g->cities[i].item - 1]++;
+    for (int i = 0; i < g->city_count; i++) if (g->cities[i].owner == player && ITEM_IS_UNIT(g->cities[i].item)) s->of[UNIT_OF(g->cities[i].item)]++;
     for (int i = 0; i < g->unit_count; i++) {
         const Unit *u = &g->units[i];
         if (u->active && u->owner == player) s->of[u->type]++, s->men[u->type] += unit_men(u);
@@ -179,6 +180,14 @@ static bool planes_feared(const Game *g, int player)
     return false;
 }
 
+// Could anyone it knows, and is no ally of, build a nuke? Everybody can see who knows what.
+static bool nukes_feared(const Game *g, int player)
+{
+    for (int o = 0; o < g->player_count; o++)
+        if (o != player && g->players[o].alive && g->players[player].relation[o] != UNMET && !ties_allied(g, player, o) && tech_known(g, o, UNITS[U_NUKE].tech)) return true;
+    return false;
+}
+
 // Soldiers cost gold every turn, so there must be some to spare.
 static bool can_afford(const Game *g, int player)
 {
@@ -186,7 +195,7 @@ static bool can_afford(const Game *g, int player)
     int making = 0;
     for (int i = 0; i < g->city_count; i++) {
         const City *c = &g->cities[i];
-        making += c->owner == player && ITEM_IS_UNIT(c->item) && c->item > ITEM_UNIT(U_SCOUT) && !unit_is_civilian(c->item - 1);
+        making += c->owner == player && ITEM_IS_UNIT(c->item) && c->item > ITEM_UNIT(U_SCOUT) && !unit_is_civilian(UNIT_OF(c->item));
     }
     return p->gold_rate - making > 0 || p->gold > 60 + (making - p->gold_rate) * 10;
 }
@@ -271,6 +280,7 @@ static int plain_worth(const Game *g, int city, int b)
     case B_WALLS: return pays + (ai.player == c->owner && ai.threatened == city ? 20 : 0) + (ai.player == c->owner && ai.worry[city] ? 30 : 0);
     case B_BARRACKS: return c->production >= 6 ? 14 + nature_of(g, c->owner)->war * 3 : 5;
     case B_FLAK: return (planes_feared(g, c->owner) ? 50 + c->population : 8);
+    case B_SHIELD: return nukes_feared(g, c->owner) ? (city_has(c, B_LAUNCH) ? SHIELD_SHIP_WORTH : 50 + c->population) : 0;
     case B_LAUNCH: return stronger_makers(g, city) ? 0 : SHIP_WORTH;
     default: return pays;
     }
@@ -319,6 +329,7 @@ static int wonder_worth(const Game *g, int city, int wonder)
     case W_BROADCAST: return worth - 20;
     case W_EXHIBITION: return worth - 10 + (habit(g, c->owner, MERCHANT) ? 20 : 0);
     case W_TELESCOPE: return worth + 10;
+    case W_COMMAND: return nukes_feared(g, c->owner) ? worth + 10 : 0;
     case WONDERS: break;
     }
     return 0;
@@ -434,9 +445,11 @@ int ai_pick_item(const Game *g, int city, bool soldiers)
         if (soldier == ITEM_NONE) soldier = best_soldier(g, city, true, false);
         OFFER(soldier, push);
         // Planes go with an army; alone they win nothing.
-        int fighters = have.of[U_FIGHTER], planes = fighters + have.of[U_BOMBER];
+        int fighters = have.of[U_FIGHTER], planes = fighters + have.of[U_BOMBER] + have.of[U_STEALTH];
         if (p->stance >= STANCE_PREPARE && ai.guards[city] && planes < 1 + cities / PLANE_CITIES && can_afford(g, c->owner) && air_count(g, c->center) < CITY_PLANES)
-            OFFER(ITEM_UNIT(planes_feared(g, c->owner) && (ai.foe_planes ? fighters * 3 <= planes * 2 : fighters * 2 <= planes) ? U_FIGHTER : U_BOMBER), PLANE_WORTH);
+            OFFER(ITEM_UNIT(planes_feared(g, c->owner) && (ai.foe_planes ? fighters * 3 <= planes * 2 : fighters * 2 <= planes) ? U_FIGHTER : tech_known(g, c->owner, UNITS[U_STEALTH].tech) ? U_STEALTH : U_BOMBER), PLANE_WORTH);
+        if (have.of[U_STEALTH] < SHIP_BOMBERS && ai_ship_to_stop(g, false) >= 0 && air_count(g, c->center) < CITY_PLANES) OFFER(ITEM_UNIT(U_STEALTH), SHIP_BOMBER_WORTH);
+        if (!have.of[U_NUKE] && ai_ship_to_stop(g, true) >= 0 && !city_has(c, B_LAUNCH) && air_count(g, c->center) < CITY_PLANES) OFFER(ITEM_UNIT(U_NUKE), NUKE_WORTH);
         int carriers = have.of[U_CARRIER];
         if (planes >= CARRIER_LEAST && carriers * CARRIER_ROOM < planes && carriers < CARRIERS_MOST && can_afford(g, c->owner) && ai_needs_carrier(g)) OFFER(ITEM_UNIT(U_CARRIER), CARRIER_WORTH);
         if (best_score < LEAST_WORTH && soldier != ITEM_NONE && p->gold > IDLE_GOLD) return soldier;

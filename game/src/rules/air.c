@@ -60,10 +60,19 @@ FightResult air_fly(Game *g, int unit, Point to)
     Point base;
     if (trip == AIR_STRIKE) return combat_attack(g, unit, to);
     if (trip != AIR_LAND && trip != AIR_LOOK) return FIGHT_NONE;
+    if (u->type == U_NUKE && trip == AIR_LOOK) {        // it goes off or stays at home
+        unit_reveal(g, u->owner, to, AIR_SIGHT);
+        if (combat_can_attack(g, unit, to)) return combat_attack(g, unit, to);
+        u->moves = 0;
+        return FIGHT_NONE;
+    }
     if (trip == AIR_LAND && air_base(g, u->owner, to, &base)) {
         unit_place(g, unit, base);
         unit_look(g, unit);
-    } else unit_reveal(g, u->owner, to, AIR_SIGHT);
+    } else {
+        unit_reveal(g, u->owner, to, AIR_SIGHT);
+        if (u->type == U_STEALTH && combat_can_attack(g, unit, to)) return combat_attack(g, unit, to);      // nobody sees it come
+    }
     u->moves = 0;
     u->acted = 1;
     u->order = ORDER_NONE;
@@ -73,16 +82,19 @@ FightResult air_fly(Game *g, int unit, Point to)
 // What a unit on the ground or at sea can do against a plane right above it.
 static int skyward(int type)
 {
-    return type == U_DESTROYER ? DESTROYER_GUNS : type == U_BATTLESHIP || type == U_CARRIER ? SHIP_GUNS : type == U_RIFLEMAN || type == U_TANK ? FIELD_GUNS : 0;
+    return type == U_DESTROYER ? DESTROYER_GUNS : type == U_BATTLESHIP || type == U_CARRIER ? SHIP_GUNS : type == U_RIFLEMAN || type == U_TANK || type == U_ARMOR ? FIELD_GUNS : 0;
 }
 
 // viewer: whose eyes it is seen with, or NOBODY for how things are
-static int guns_over(const Game *g, int player, Point at, int viewer, int *shooter)
+// Nothing on the ground or at sea finds a stealth bomber: only fighters do. Nobody stops a nuke.
+static int guns_over(const Game *g, int plane, int player, Point at, int viewer, int *shooter)
 {
     int best = 0, under = unit_soldier_at(g, at);
     *shooter = -1;
-    if (under >= 0 && g->units[under].owner == player) best = skyward(g->units[under].type), *shooter = best ? under : -1;
-    for (int i = 0; i < g->city_count; i++) {
+    if (plane == U_NUKE) return 0;
+    bool seen = plane != U_STEALTH;
+    if (seen && under >= 0 && g->units[under].owner == player) best = skyward(g->units[under].type), *shooter = best ? under : -1;
+    for (int i = 0; seen && i < g->city_count; i++) {
         const City *c = &g->cities[i];
         if (c->owner == player && city_has(c, B_FLAK) && best < FLAK_GUNS && apart(c->center, at) <= FLAK_REACH) best = FLAK_GUNS, *shooter = -1;
     }
@@ -97,7 +109,7 @@ static int guns_over(const Game *g, int player, Point at, int viewer, int *shoot
     return best;
 }
 
-int air_guns(const Game *g, int player, Point at, int *shooter) { return guns_over(g, player, at, NOBODY, shooter); }
+int air_guns(const Game *g, int plane, int player, Point at, int *shooter) { return guns_over(g, plane, player, at, NOBODY, shooter); }
 
 int air_danger(const Game *g, int unit, Point at)
 {
@@ -105,7 +117,7 @@ int air_danger(const Game *g, int unit, Point at)
     const Tile *t = &g->tiles[at.y][at.x];
     int foe = unit_soldier_at(g, at), shooter;
     if (foe < 0 && !t->density) return 0;
-    int guns = guns_over(g, foe >= 0 ? g->units[foe].owner : g->cities[t->city].owner, at, u->owner, &shooter);
+    int guns = guns_over(g, u->type, foe >= 0 ? g->units[foe].owner : g->cities[t->city].owner, at, u->owner, &shooter);
     if (!guns) return 0;
     int hurt = guns * AIR_SHOT / (guns + unit_of(g, u)->defense) + 1;
     return u->damage + hurt < HEALTH ? hurt : HEALTH;
@@ -113,7 +125,7 @@ int air_danger(const Game *g, int unit, Point at)
 
 void air_shot_back(Game *g, int unit, int player, Point at)
 {
-    int shooter, guns = air_guns(g, player, at, &shooter);
+    int shooter, guns = air_guns(g, g->units[unit].type, player, at, &shooter);
     Unit *u = &g->units[unit];
     if (!guns) return;
     int hurt = (guns * AIR_SHOT * 10 / (guns + unit_of(g, u)->defense) + (int)(rng_next(&g->rng) % 20)) / 10;

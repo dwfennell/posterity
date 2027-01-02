@@ -16,6 +16,8 @@ bool space_arrived(const Game *g, int player);
 void space_built(Game *g, int player, int city);        // the launch site: all who know them see where it is
 void space_add(Game *g, int player, int part);          // with the last one, the ship leaves
 void space_take_turn(Game *g, int player);
+void space_hit(Game *g, int player, int by, int turns);          // bombs on the launch site: a ship on its way loses some turns
+int  space_loses(const Game *g, int player);            // turns that bombs can still cost their ship
 void space_lost(Game *g, int player);                   // the ship, or all the parts of it
 bool space_made_elsewhere(const Game *g, int city, int item);       // another of their cities is making the same
 

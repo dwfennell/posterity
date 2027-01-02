@@ -19,7 +19,8 @@ Point space_spot(const Game *g, int city)
 }
 
 bool space_has(const Game *g, int player, int part) { return g->players[player].ship >> part & 1; }
-int  space_count(const Game *g, int player) { return __builtin_popcount(g->players[player].ship); }
+int  space_count(const Game *g, int player) { return __builtin_popcount(g->players[player].ship & ALL_PARTS); }
+int  space_loses(const Game *g, int player) { return SHIP_LOSES_MOST - (g->players[player].ship >> SHIP_PARTS); }
 bool space_flying(const Game *g, int player) { return g->players[player].flight; }
 int  space_turns(const Game *g, int player) { return g->players[player].flight ? g->players[player].flight - 1 : 0; }
 bool space_arrived(const Game *g, int player) { return g->players[player].flight == 1; }
@@ -34,12 +35,23 @@ void space_add(Game *g, int player, int part)
 {
     Player_State *p = &g->players[player];
     p->ship |= 1 << part;
-    if (p->ship != ALL_PARTS || p->flight) return;
+    if ((p->ship & ALL_PARTS) != ALL_PARTS || p->flight) return;
     p->flight = 1 + SHIP_TURNS;
     event_add(g, (Event){.kind = EVENT_LAUNCH, .who = player, .other = NOBODY});
 }
 
 void space_take_turn(Game *g, int player) { if (g->players[player].flight > 1) g->players[player].flight--; }
+
+void space_hit(Game *g, int player, int by, int turns)
+{
+    Player_State *p = &g->players[player];
+    int most = space_loses(g, player);
+    if (turns > most) turns = most;
+    if (!p->flight || turns <= 0) return;
+    p->flight += turns;
+    p->ship += turns << SHIP_PARTS;
+    event_add(g, (Event){.kind = EVENT_SHIP_HIT, .who = by, .other = player, .extra = turns, .at = g->cities[space_city(g, player)].center});
+}
 
 void space_lost(Game *g, int player)
 {

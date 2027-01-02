@@ -13,11 +13,11 @@ ROOT = HERE.parent.parent
 ASSETS, SHOTS = ROOT / "game/assets", ROOT / "docs/demo/shots"
 PDF, STAMP = HERE / "posterity-manual.pdf", HERE / "built-from.txt"
 
-SPRITES = {"Settlers": "settler", "Workers": "worker", "Archers": "archer", "Warriors": "warrior", "Spearmen": "spearman", "Horsemen": "horseman",
+SPRITES = {"Stealth Bomber": "stealth", "Modern Armor": "armor", "Settlers": "settler", "Workers": "worker", "Archers": "archer", "Warriors": "warrior", "Spearmen": "spearman", "Horsemen": "horseman",
            "Swordsmen": "swordsman", "Pikemen": "pikeman", "Knights": "knight", "Musketeers": "musketeer", "Riflemen": "rifleman", "Tanks": "tank", "Artillery": "artillery", "War Galley": "war_galley", "Great Person": "great"}
 HELPERS = {"Settlers": "Found cities", "Workers": "Improve the land", "Great Person": "Do one great thing", "Caravan": "Trades, or helps a wonder"}
 BOATS = ("Galley", "War Galley", "Frigate", "Galleon", "Ironclad", "Transport", "Destroyer", "Battleship", "Carrier")
-PLANES = ("Fighter", "Bomber")
+PLANES = ("Fighter", "Bomber", "Stealth Bomber", "Nuke")
 LAND = ["Ocean", "Shore", "Grassland", "Plains", "Forest", "Hills", "Mountains"]
 BETTER = {"Shore": "Fishery", "Grassland": "Farm", "Plains": "Farm", "Forest": "Lumber camp", "Hills": "Mine"}
 # Where the numbers go on the picture of the screen, in percent.
@@ -207,12 +207,12 @@ ul,ol{padding-left:.17in}li{margin-bottom:.045in}li::marker{color:#a8322a;font-w
 table{width:100%;border-collapse:collapse;font-size:8.4pt;line-height:1.25}th{background:#2c2260;color:#ffdf78;font-size:6.8pt;font-weight:900;text-align:left;padding:4px 4px}
 td{padding:4px 4px;border-bottom:1px solid #dccba4;vertical-align:middle}tr:nth-child(odd) td{background:#f1e3c0}td:first-child{font-weight:bold}.headless th{display:none}
 .close td{padding-top:3px;padding-bottom:3px}
-.units td,.units th{padding-left:2px;padding-right:2px}.units td{padding-top:0;padding-bottom:0;height:.32in}.units td:first-child{width:.32in}.units td:nth-child(2){font-weight:bold}.sprite{width:.3in;height:.3in;image-rendering:pixelated;display:block}
+.units td,.units th{padding-left:2px;padding-right:2px}.units td{padding-top:0;padding-bottom:0;height:.28in}.units td:first-child{width:.32in}.units td:nth-child(2){font-weight:bold}.sprite{width:.3in;height:.3in;image-rendering:pixelated;display:block}.units .sprite{width:.28in;height:.28in}
 .y0{color:#4e7a22}.y1{color:#a34a1c}.y2{color:#86640a}.y0,.y1,.y2{font-weight:bold;white-space:nowrap}
 figure{text-align:center}figure img{width:2.55in;border:2px solid #f4bd48;outline:2px solid #2c2260;display:block;margin:2px auto 5px}figcaption{font-size:7.4pt;font-style:italic;color:#5c4a5e}
 .row{display:flex;justify-content:space-around;background:#7d9a50;border:2px solid #2c2260;border-radius:4px;padding:3px}.row div{text-align:center;font-size:7pt;font-weight:bold;color:#fff;text-shadow:0 1px 1px #22301a}.row .sprite{width:.44in;height:.44in;margin:auto}
 .faces{background:none;border:0;padding:0}.faces div{color:#2a2036;text-shadow:none;font-size:8pt}.faces .sprite{width:.88in;height:.88in;border:2px solid #2c2260;margin-bottom:3px}
-.contents{list-style:none;padding:0;columns:2;column-gap:.25in;font-size:9pt}.contents li{display:flex;justify-content:space-between;border-bottom:1px dotted #a88;margin-bottom:.045in;break-inside:avoid}.contents b{color:#a8322a}
+.contents{list-style:none;padding:0;columns:2;column-gap:.25in;font-size:9pt}.contents li{display:flex;justify-content:space-between;border-bottom:1px dotted #a88;margin-bottom:.012in;break-inside:avoid}.contents b{color:#a8322a}
 .screen{position:relative;width:3.5in;margin:0 auto .1in!important}.screen img{width:100%;display:block;border:2px solid #f4bd48;outline:2px solid #2c2260}.screen b{position:absolute;transform:translate(-50%,-50%);width:.2in;height:.2in;border-radius:50%;background:#f4bd48;color:#2a1a2e;border:1.5px solid #2a1a2e;font:900 7.5pt/.17in Superclarendon,Rockwell,serif;text-align:center}
 footer{position:absolute;bottom:.17in;font-size:7.5pt;font-weight:900;color:#a8322a;width:4.75in;padding:0 .4in}.left footer{text-align:left}.right footer{text-align:right}
 .cover,.back{background:linear-gradient(#17133c,#3a2358 48%,#a8433f 82%,#e08a44)}.cover img{image-rendering:pixelated;position:absolute;left:50%;transform:translateX(-50%)}

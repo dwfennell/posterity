@@ -96,6 +96,33 @@ static void several_steps_make_a_plan(void)
     CHECK(g.units[0].at.x == 23);
 }
 
+// A step onto a place that is already on the way, from another side, does nothing.
+static void a_plan_never_crosses_itself(void)
+{
+    static const Point ROUND[] = {{1, 0}, {1, 0}, {0, 1}, {-1, 0}};         // the fourth place is beside the first
+    Point way[PLAN_STEPS], now[PLAN_STEPS];
+    int today;
+    meadow();
+    for (int y = 0; y < MAP_SIZE; y++) for (int x = 0; x < MAP_SIZE; x++) g.tiles[y][x].seen = g.tiles[y][x].visible = 1;
+    for (int i = 0; i < 4; i++) press((Input){.dir = ROUND[i]});
+    CHECK(player_way(&p, &g, way, &today) == 4);
+    press((Input){.dir = {0, -1}});                                         // onto the first place
+    CHECK_MSG(player_way(&p, &g, now, &today) == 4 && !memcmp(way, now, 4 * sizeof *way), "%d steps", player_way(&p, &g, now, &today));
+    press((Input){.dir = {0, 1}});                                          // anywhere else still works
+    CHECK(player_way(&p, &g, now, &today) == 5);
+    press((Input){.dir = {0, -1}});                                         // and so does going back the way it came
+    CHECK(player_way(&p, &g, now, &today) == 4);
+    // A thumb that rolls onto the way corrects nothing, and the next push is a step of its own.
+    player_update(&p, &g, (Input){0}, 1 / 60.0f);
+    hold_stick((Point){0, 1}, 20);
+    hold_stick((Point){0, -1}, 20);
+    CHECK(player_way(&p, &g, now, &today) == 5);
+    meadow();
+    for (int i = 0; i < 3; i++) press((Input){.dir = ROUND[i + 1]});
+    press((Input){.dir = {0, -1}});                                         // right, down, left, up: onto the unit itself
+    CHECK(player_way(&p, &g, now, &today) == 3 && p.selected == 0);
+}
+
 static void a_rolling_thumb_makes_one_step(void)
 {
     Point way[PLAN_STEPS];
@@ -1282,7 +1309,7 @@ int main(void)
     RUN(a_seized_unit_is_let_go); RUN(refusing_peace_lasts_a_while); RUN(disbanding_asks_first);
     RUN(shots_and_meetings_are_told); RUN(the_defeated_still_see_the_ending); RUN(small_cities_cannot_pick_settlers);
     RUN(asks_before_attacking); RUN(start_does_nothing_in_a_menu); RUN(city_screen_sets_and_buys);
-    RUN(warns_when_a_ship_is_near); RUN(peace_offers_wait_for_an_answer); RUN(long_walks_carry_on); RUN(several_steps_make_a_plan); RUN(a_rolling_thumb_makes_one_step); RUN(a_full_plan_takes_no_more); RUN(a_plan_stops_beside_an_enemy); RUN(a_city_says_what_it_made); RUN(settlers_that_wait_say_so); RUN(a_stray_press_does_not_choose); RUN(z_brings_the_cursor); RUN(the_pad_zooms_and_visits_cities); RUN(mashing_is_safe);
+    RUN(warns_when_a_ship_is_near); RUN(peace_offers_wait_for_an_answer); RUN(long_walks_carry_on); RUN(several_steps_make_a_plan); RUN(a_plan_never_crosses_itself); RUN(a_rolling_thumb_makes_one_step); RUN(a_full_plan_takes_no_more); RUN(a_plan_stops_beside_an_enemy); RUN(a_city_says_what_it_made); RUN(settlers_that_wait_say_so); RUN(a_stray_press_does_not_choose); RUN(z_brings_the_cursor); RUN(the_pad_zooms_and_visits_cities); RUN(mashing_is_safe);
     RUN(news_comes_two_lines_at_a_time); RUN(starts_ready_to_go); RUN(a_step_is_pointed_at_first); RUN(a_direction_with_a_counts_at_once); RUN(letting_go_of_a_diagonal_keeps_it); RUN(soldiers_keep_their_direction); RUN(a_walk_never_ends_in_a_fight); RUN(blocked_settler_keeps_the_cursor); RUN(a_closed_border_says_so);
     RUN(a_siege_is_explained); RUN(b_lets_go_and_a_picks_up); RUN(a_founds_a_city); RUN(too_close_says_so); RUN(r_goes_to_the_next_settler);
     RUN(r_asks_to_end_the_turn); RUN(the_question_must_be_seen); RUN(the_question_says_who_is_left); RUN(start_ends_the_turn_once); RUN(boxed_in_says_so); RUN(too_few_moves_says_so); RUN(backing_off_is_not_a_step); RUN(no_affordable_step_means_end_turn);

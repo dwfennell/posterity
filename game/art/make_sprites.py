@@ -1552,6 +1552,60 @@ def bomber(team):
     return outlined(o.img)
 
 
+def stealth(team):
+    """A flying wing, all one dark triangle with a saw-toothed back, after the B-2."""
+    o = Obj()
+    light, dark = PAL[f"TEAM{team}"], PAL[f"TEAM{team}_DK"]
+    o.draw.polygon([(9, 29), (20, 25), (29, 28), (20, 31)], fill=PAL["SHADOW"])
+    o.draw.polygon([(29, 17), (15, 1), (12, 1), (14, 7), (10, 7), (12, 12), (7, 12), (9, 16), (4, 17), (6, 20), (2, 23), (4, 25)], fill=PAL["STEEL_DK"])
+    o.draw.polygon([(29, 17), (15, 1), (13, 1), (16, 9), (13, 9), (16, 14), (22, 17)], fill=PAL["STEEL"])        # the far wing catches the light
+    o.draw.line([(28, 18), (4, 25)], fill=PAL["INK"])
+    o.draw.polygon([(14, 14), (20, 13), (26, 16), (20, 18)], fill=PAL["STONE_DK"])
+    o.draw.line([(21, 15), (24, 16)], fill=PAL["SNOW"])
+    o.draw.line([(14, 3), (18, 7)], fill=light, width=2)
+    o.draw.line([(6, 22), (11, 20)], fill=light, width=2)
+    o.draw.line([(7, 23), (12, 21)], fill=dark)
+    return outlined(o.img)
+
+
+def armor(team):
+    """Lower and wider than the older tank, with a flat wedge of a turret and a longer gun, after the M1."""
+    o = Obj()
+    o.draw = Smaller(o, 0.87)
+    light, dark = PAL[f"TEAM{team}"], PAL[f"TEAM{team}_DK"]
+    o.poly("SHADOW", (0.0, 0.15), (1.0, 0.15), (1.0, 0.9), (0.0, 0.9))
+    o.draw.polygon([(2, 20), (13, 14), (29, 21), (29, 25), (18, 30), (2, 23)], fill=PAL["INK"])
+    o.draw.polygon([(2, 19), (18, 26), (18, 30), (2, 23)], fill=PAL["STEEL_DK"])                                # the near track
+    for i in range(5): o.draw.rectangle([4 + i * 3, 22 + i * 3 // 2, 5 + i * 3, 23 + i * 3 // 2], fill=PAL["STEEL"])
+    o.draw.polygon([(2, 18), (18, 25), (18, 27), (2, 20)], fill=dark)                                           # its skirt
+    o.draw.polygon([(18, 25), (29, 20), (29, 22), (18, 27)], fill=dark)
+    o.draw.polygon([(2, 18), (13, 13), (29, 20), (18, 25)], fill=light)
+    o.draw.polygon([(5, 17), (11, 11), (20, 12), (26, 17), (18, 21), (6, 19)], fill=PAL["INK"])                  # turret: a wedge, in its own shadow
+    o.draw.polygon([(6, 16), (17, 18), (24, 15), (24, 17), (17, 20), (7, 18)], fill=dark)
+    o.draw.polygon([(6, 14), (11, 10), (19, 11), (24, 15), (17, 18), (7, 16)], fill=light)
+    o.draw.line([(21, 16), (31, 20)], fill=PAL["INK"], width=2)
+    o.draw.line([(21, 15), (31, 19)], fill=PAL["STEEL"])
+    o.draw.rectangle([11, 10, 13, 12], fill=PAL["STEEL_DK"]); o.draw.rectangle([16, 11, 18, 13], fill=PAL["STEEL_DK"])
+    o.draw.line([(8, 13), (8, 6)], fill=PAL["STEEL_DK"])
+    return outlined(o.img)
+
+
+def nuke(team):
+    """A slim white missile, just off the ground on its fire, after the Minuteman."""
+    o = Obj()
+    light, dark = PAL[f"TEAM{team}"], PAL[f"TEAM{team}_DK"]
+    o.draw.ellipse([8, 25, 24, 31], fill=PAL["SHADOW"])
+    for x, y, r in ((10, 27, 3), (21, 27, 3), (16, 28, 4)): o.draw.ellipse([x - r, y - r + 1, x + r, y + r - 1], fill=PAL["SNOW"])
+    o.draw.polygon([(14, 21), (18, 21), (20, 27), (16, 30), (12, 27)], fill=PAL["BRICK"])
+    o.draw.polygon([(15, 21), (17, 21), (18, 25), (16, 28), (14, 25)], fill=PAL["MARK"])
+    o.draw.rectangle([13, 7, 18, 20], fill=PAL["SNOW"]); o.draw.rectangle([17, 7, 18, 20], fill=PAL["STEEL"])
+    o.draw.polygon([(13, 7), (15, 1), (16, 1), (18, 7)], fill=PAL["STEEL_DK"]); o.draw.line([(15, 2), (14, 6)], fill=PAL["STEEL"])
+    o.draw.rectangle([13, 9, 18, 11], fill=light); o.draw.rectangle([17, 9, 18, 11], fill=dark)
+    o.draw.line([(13, 15), (18, 15)], fill=PAL["INK"])
+    o.draw.polygon([(13, 16), (10, 21), (13, 20)], fill=light); o.draw.polygon([(18, 16), (21, 21), (18, 20)], fill=dark)
+    return outlined(o.img)
+
+
 # --- Each people's own kind of unit: another outline than the common kind, not only other colors ---
 
 def convoy(team):
@@ -1629,6 +1683,7 @@ UNIT_SPRITES = {
     "great": great, "galley": galley, "war_galley": war_galley, "frigate": frigate, "galleon": galleon, "ironclad": ironclad,
     "caravan": caravan, "rifleman": rifleman, "tank": tank, "artillery": artillery,
     "fighter": fighter, "bomber": bomber, "transport": transport, "destroyer": destroyer, "battleship": battleship, "carrier": carrier,
+    "stealth": stealth, "armor": armor, "nuke": nuke,
 }
 
 
@@ -1914,6 +1969,23 @@ def wonder(kind):
             a, b = o.at(u, v, h)
             o.draw.line([(a, b), (a, b - 4)], fill=PAL["INK"])
             o.draw.rectangle([a + 1, b - 4, a + 3, b - 3], fill=PAL[color])
+    elif kind == 20:                                # Sky Command: a great radar dish on a low bunker, and missiles that stand ready
+        o.tower(0.06, 0.06, 0.94, 0.94, 2, STONE, "STONE")
+        o.house(0.12, 0.42, 0.66, 0.88, 6, 0, ("WALL", "WALL_DK"), ("STONE", "STONE_DK"), True)
+        for u in (0.22, 0.36, 0.50): o.dot("MARK", u, 0.88, 5)
+        x, y = o.at(0.34, 0.60, 7)
+        o.draw.line([(x, y), (x, y - 4)], fill=PAL["STEEL_DK"], width=3)
+        o.draw.ellipse([x - 9, y - 17, x + 7, y - 3], fill=PAL["STEEL_DK"])
+        o.draw.ellipse([x - 7, y - 17, x + 8, y - 4], fill=PAL["SNOW"])
+        o.draw.ellipse([x - 4, y - 15, x + 7, y - 6], fill=PAL["STEEL"])
+        o.draw.line([(x + 2, y - 10), (x + 9, y - 14)], fill=PAL["INK"])
+        o.draw.rectangle([x + 9, y - 15, x + 10, y - 14], fill=PAL["BANNER"])
+        for u, v in ((0.80, 0.34), (0.84, 0.66)):
+            x, y = o.at(u, v, 2)
+            o.draw.rectangle([x - 1, y - 9, x + 1, y], fill=PAL["SNOW"])
+            o.draw.line([(x + 1, y - 9), (x + 1, y)], fill=PAL["STEEL"])
+            o.draw.line([(x, y - 12), (x, y - 10)], fill=PAL["BANNER"])
+            o.draw.line([(x - 2, y), (x + 2, y)], fill=PAL["INK"])
     elif kind == 19:                                # Space Telescope: a white dome, open, with the great tube looking out
         o.tower(0.08, 0.08, 0.92, 0.92, 2, STONE, "STONE")
         x, y = o.at(0.5, 0.5, 2)
@@ -2090,7 +2162,7 @@ def main():
     for i in range(6): sprites[f"good{i}"] = good(i)
     for i in range(3):
         sprites[f"obj_mountain{i}"] = mountain(i)
-    for i in range(20):
+    for i in range(21):
         sprites[f"wonder{i}"] = wonder(i)
     sprites["launch0"], sprites["launch1"] = launch(False), launch(True)
     for name, make in UNIT_SPRITES.items():

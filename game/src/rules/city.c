@@ -552,9 +552,9 @@ int city_turns_to_grow(const Game *g, const City *c)
 int city_item_cost(const Game *g, int city, int item)
 {
     if (ITEM_IS_UNIT(item)) {
-        int cost = unit_info(g, g->cities[city].owner, item - 1)->cost, good = unit_needs(item - 1);
+        int cost = unit_info(g, g->cities[city].owner, UNIT_OF(item))->cost, good = unit_needs(UNIT_OF(item));
         if (item == ITEM_UNIT(U_SETTLER) || item == ITEM_UNIT(U_WORKER)) return cost * (100 - player_trait(g, g->cities[city].owner, PIONEERING)) / 100;
-        if (unit_is_soldier(item - 1)) cost = cost * (100 - player_trait(g, g->cities[city].owner, DISCIPLINED)) / 100;
+        if (unit_is_soldier(UNIT_OF(item))) cost = cost * (100 - player_trait(g, g->cities[city].owner, DISCIPLINED)) / 100;
         return good && player_holds(g, g->cities[city].owner, good) ? cost * (100 - GOODS_SAVE) / 100 : cost;
     }
     if (ITEM_IS_WONDER(item)) return WONDERS_OF_THE_WORLD[WONDER_OF(item)].cost;
@@ -566,7 +566,7 @@ int city_item_cost(const Game *g, int city, int item)
 
 const char *item_name(const Game *g, int player, int item)
 {
-    if (ITEM_IS_UNIT(item)) return unit_info(g, player, item - 1)->name;
+    if (ITEM_IS_UNIT(item)) return unit_info(g, player, UNIT_OF(item))->name;
     if (ITEM_IS_WONDER(item)) return WONDERS_OF_THE_WORLD[WONDER_OF(item)].name;
     if (ITEM_IS_PART(item)) return SHIP[item - ITEM_PART(0)].name;
     return ITEM_IS_BUILDING(item) ? building_info(g, player, BUILDING_OF(item))->name : item == ITEM_WEALTH ? "Wealth" : "Nothing";
@@ -607,11 +607,11 @@ bool city_can_make(const Game *g, int city, int item)
     const City *c = &g->cities[city];
     if (item == ITEM_UNIT(U_GREAT)) return false;
     if (ITEM_IS_UNIT(item)) {
-        const UnitInfo *u = unit_info(g, c->owner, item - 1);
+        const UnitInfo *u = unit_info(g, c->owner, UNIT_OF(item));
         // Old kinds drop off the list once something better replaces them.
-        bool outdated = u->becomes != item - 1 && tech_known(g, c->owner, UNITS[u->becomes].tech);
+        bool outdated = u->becomes != UNIT_OF(item) && tech_known(g, c->owner, UNITS[u->becomes].tech);
         Point dock;
-        return tech_known(g, c->owner, u->tech) && !outdated && (!unit_is_boat(item - 1) || city_dock(g, city, false, &dock)) && (item == c->item || units_room(g, c->owner));
+        return tech_known(g, c->owner, u->tech) && !outdated && (!unit_is_boat(UNIT_OF(item)) || city_dock(g, city, false, &dock)) && (item == c->item || units_room(g, c->owner));
     }
     if (item == ITEM_WEALTH) return true;
     if (ITEM_IS_WONDER(item)) return wonder_city(g, WONDER_OF(item)) < 0 && !wonder_in(g, city) && tech_known(g, c->owner, WONDERS_OF_THE_WORLD[WONDER_OF(item)].tech);
@@ -648,7 +648,7 @@ int city_buy_cost(const Game *g, int city)
 {
     const City *c = &g->cities[city];
     int missing = city_item_cost(g, city, c->item) - c->build_store;
-    if (c->item == ITEM_NONE || c->item == ITEM_WEALTH || ITEM_IS_PART(c->item) || missing <= 0) return 0;
+    if (c->item == ITEM_NONE || c->item == ITEM_WEALTH || ITEM_IS_PART(c->item) || c->item == ITEM_UNIT(U_NUKE) || missing <= 0) return 0;
     return BUY_FEE + missing * (ITEM_IS_WONDER(c->item) ? BUY_WONDER : BUY_GOLD);
 }
 
@@ -705,7 +705,7 @@ void city_produce(Game *g, int city)
     }
     if (c->item != ITEM_NONE && !city_can_make(g, city, c->item)) {
         // Something better has replaced it: carry on with that.
-        int better = ITEM_IS_UNIT(c->item) ? ITEM_UNIT(UNITS[c->item - 1].becomes) : ITEM_NONE;
+        int better = ITEM_IS_UNIT(c->item) ? ITEM_UNIT(UNITS[UNIT_OF(c->item)].becomes) : ITEM_NONE;
         c->item = better != ITEM_NONE && city_can_make(g, city, better) ? better : ITEM_NONE;
         cost = city_item_cost(g, city, c->item);
     }
@@ -724,7 +724,7 @@ void city_produce(Game *g, int city)
     if (c->build_store < cost) return;
     int made = c->item;
     if (ITEM_IS_UNIT(made)) {
-        int type = made - 1;
+        int type = UNIT_OF(made);
         Point at;
         bool wait = type == U_SETTLER && c->population < SETTLER_CITY_MIN;
         if (wait && fresh) event_add(g, (Event){.kind = EVENT_FEW, .who = c->owner, .other = NOBODY, .what = city, .at = c->center});

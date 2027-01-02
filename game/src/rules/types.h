@@ -30,12 +30,13 @@ typedef enum {
     U_CATAPULT, U_PIKEMAN, U_KNIGHT, U_MUSKETEER, U_CANNON, U_CAVALRY,
     U_GALLEY, U_WAR_GALLEY, U_FRIGATE, U_GREAT, U_GALLEON, U_IRONCLAD, U_CARAVAN,
     U_RIFLEMAN, U_TANK, U_ARTILLERY,
-    U_FIGHTER, U_BOMBER, U_TRANSPORT, U_DESTROYER, U_BATTLESHIP, U_CARRIER, UNIT_TYPES      // see unit_is_soldier and the like
+    U_FIGHTER, U_BOMBER, U_TRANSPORT, U_DESTROYER, U_BATTLESHIP, U_CARRIER,
+    U_STEALTH, U_ARMOR, U_NUKE, UNIT_TYPES      // see unit_is_soldier and the like
 } UnitType;
 
 typedef enum {
     B_GRANARY, B_TEMPLE, B_BARRACKS, B_WALLS, B_LIBRARY, B_MARKET, B_WORKSHOP, B_MONUMENT,
-    B_AQUEDUCT, B_UNIVERSITY, B_BANK, B_LAUNCH, B_FACTORY, B_FLAK, B_POWER, B_HOSPITAL, B_EXCHANGE, B_LAB, BUILDING_TYPES
+    B_AQUEDUCT, B_UNIVERSITY, B_BANK, B_LAUNCH, B_FACTORY, B_FLAK, B_POWER, B_HOSPITAL, B_EXCHANGE, B_LAB, B_SHIELD, BUILDING_TYPES
 } BuildingType;
 
 typedef enum {
@@ -50,7 +51,7 @@ typedef enum {
 typedef enum {
     W_WALL, W_LIGHTHOUSE, W_LIBRARY, W_GARDENS, W_ACADEMY, W_BAZAAR,
     W_COLOSSUS, W_CATHEDRAL, W_THEATER, W_HOSPITAL, W_FOUNDRY, W_ARCH,
-    W_HALL, W_CHARTER, W_ARMORY, W_CANAL, W_DAM, W_BROADCAST, W_EXHIBITION, W_TELESCOPE, WONDERS
+    W_HALL, W_CHARTER, W_ARMORY, W_CANAL, W_DAM, W_BROADCAST, W_EXHIBITION, W_TELESCOPE, W_COMMAND, WONDERS
 } Wonder;
 #define WONDERS_ROOM 12             // the first ones; saves have those in one place and the later ones in another
 #define LATE_WONDERS 11             // room for them; it can grow, being the last thing in its record
@@ -61,11 +62,12 @@ typedef enum { PART_ENGINE, PART_GUIDANCE, PART_LIFE, SHIP_PARTS } ShipPart;
 // numbers, so buildings past the first twelve and wonders past the first eighteen come after everything else.
 #define BUILDINGS_ROOM 12
 #define ITEM_NONE 0
-// Units have the numbers 1 to 31, so there is room for one more kind.
-#define ITEM_UNIT(u) (1 + (u))
+#define UNITS_ROOM 31               // units have the numbers 1 to 31, and those past them more from 100 on
+#define ITEM_UNIT(u) ((u) < UNITS_ROOM ? 1 + (u) : 100 + (u) - UNITS_ROOM)
+#define UNIT_OF(i) ((i) < 100 ? (i) - 1 : (i) - 100 + UNITS_ROOM)
 #define ITEM_BUILDING(b) ((b) < BUILDINGS_ROOM ? 32 + (b) : 64 + (b) - BUILDINGS_ROOM)
 #define BUILDING_OF(i) ((i) < 64 ? (i) - 32 : (i) - 64 + BUILDINGS_ROOM)
-#define ITEM_IS_UNIT(i) ((i) >= 1 && (i) < 1 + UNIT_TYPES)
+#define ITEM_IS_UNIT(i) (((i) >= 1 && (i) <= UNITS_ROOM && (i) <= UNIT_TYPES) || ((i) >= 100 && (i) < 100 + UNIT_TYPES - UNITS_ROOM))
 #define ITEM_IS_BUILDING(i) (((i) >= 32 && (i) < 32 + BUILDINGS_ROOM) || ((i) >= 64 && (i) < ITEM_COUNT))
 #define ITEM_WEALTH (32 + BUILDINGS_ROOM)       // production becomes gold, for as long as wanted
 #define WONDER_ITEMS 18
@@ -74,7 +76,7 @@ typedef enum { PART_ENGINE, PART_GUIDANCE, PART_LIFE, SHIP_PARTS } ShipPart;
 #define ITEM_IS_WONDER(i) (((i) > ITEM_WEALTH && (i) <= ITEM_WEALTH + WONDER_ITEMS) || ((i) >= 128 && (i) < 128 + WONDERS - WONDER_ITEMS))
 #define ITEM_PART(p) (120 + (p))
 #define ITEM_IS_PART(i) ((i) >= 120 && (i) < 120 + SHIP_PARTS)
-#define ITEM_COUNT (64 + BUILDING_TYPES - BUILDINGS_ROOM)      // units and buildings: all below this
+#define ITEM_COUNT (64 + BUILDING_TYPES - BUILDINGS_ROOM)      // buildings, and the first units: all below this
 
 typedef struct {
     uint8_t terrain : 3, river : 1, road : 1, improved : 1, ruins : 1, worked : 1;
@@ -107,7 +109,7 @@ typedef struct {
     uint8_t spare;
 } City;
 
-_Static_assert(ITEM_UNIT(UNIT_TYPES) <= 32, "units and buildings would share numbers");
+_Static_assert(100 + UNIT_TYPES - UNITS_ROOM <= ITEM_PART(0), "units and parts of a ship would share numbers");
 
 typedef enum { ORDER_NONE, ORDER_FORTIFY, ORDER_IMPROVE, ORDER_ROAD, ORDER_AUTO, ORDER_SLEEP, ORDER_GOTO, ORDER_ROUTE, ORDER_FORT,
                ORDER_TRADE, ORDER_SUPPLY,          // a caravan on its way to trade, or to help with a wonder
@@ -166,7 +168,7 @@ typedef struct {
     uint8_t hide_work;                          // a person who does not want to see on the map what each city makes
     uint8_t warmth[MAX_PLAYERS / 2];            // what others did for it or to it, four bits each; see ties.c
     uint32_t late_techs;                        // those past the first 32
-    uint8_t ship, flight;                       // parts that are ready, as bits; 1 + turns until it arrives, or 0. See space.c
+    uint8_t ship, flight;                       // parts that are ready, as bits, and in the upper five the turns that bombs have cost it; 1 + turns until it arrives, or 0. See space.c
     uint8_t league;                             // turns it has led the Trade League
     // In this order the plan is where a whole byte had it, on the N64.
     uint8_t holds : 4, aim : 4;                 // turns it has held the land that wins; a WinWay
@@ -197,7 +199,9 @@ typedef enum {
     EVENT_OFFICE,                   // someone's trade office opens: other = whose city, what = the city
     EVENT_LEAGUE,                   // someone leads the Trade League for the first time
     EVENT_SHUT_OUT,                 // a unit had to leave closed land: who = whose land, other = its owner, what = its type
-    EVENT_PRESENT                   // a rival gives someone gold: other = to whom, extra = how much, in tens
+    EVENT_PRESENT,                  // a rival gives someone gold: other = to whom, extra = how much, in tens
+    EVENT_SHIP_HIT,                 // a launch site was bombed while the ship flew: other = whose, extra = turns it lost
+    EVENT_NUKE                      // other = whose people it hit, what = the city, or NO_CITY; extra = 1: a Missile Shield stopped it
 } EventKind;
 // War: extra = 1 if it only stands by its ally, what = a WarCause.
 // Fights: who = attacker, other = defender, what = attacking unit type, extra = 1 if it won,

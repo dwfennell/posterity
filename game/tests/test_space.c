@@ -1,5 +1,7 @@
 // The space race: a launch site, three parts, and a ship that is on its way for some turns.
 #include "world.h"
+#include "../src/rules/ai.h"
+#include "../src/rules/air.h"
 #include "../src/rules/caravan.h"
 #include "../src/rules/great.h"
 #include "../src/rules/space.h"
@@ -34,6 +36,8 @@ static void item_numbers_never_meet(void)
 {
     for (int i = 0; i < 256; i++) CHECK_MSG(ITEM_IS_UNIT(i) + ITEM_IS_BUILDING(i) + ITEM_IS_WONDER(i) + ITEM_IS_PART(i) + (i == ITEM_WEALTH) <= 1, "%d", i);
     for (int w = 0; w < WONDERS; w++) CHECK(ITEM_IS_WONDER(ITEM_WONDER(w)) && WONDER_OF(ITEM_WONDER(w)) == w && ITEM_WONDER(w) < 256);
+    for (int u = 0; u < UNIT_TYPES; u++) CHECK(ITEM_IS_UNIT(ITEM_UNIT(u)) && UNIT_OF(ITEM_UNIT(u)) == u && ITEM_UNIT(u) < 256);
+    CHECK(ITEM_UNIT(U_CARRIER) == 30);
     CHECK(ITEM_WONDER(W_BROADCAST) == 62 && ITEM_BUILDING(B_LAB) == 69 && ITEM_BUILDING(B_LAUNCH) == 43);         // as saves have them
 }
 
@@ -120,6 +124,58 @@ static void taking_the_city_ends_it(void)
         for (int i = 0; i < g.event_count; i++) told |= g.events[i].kind == EVENT_SHIP_LOST && g.events[i].who == 0;
         CHECK(told && city_can_make(&g, other, ITEM_BUILDING(B_LAUNCH)));       // they can begin again
     }
+}
+
+// A stealth bomber, from far away: each hit on the launch site costs a flying ship some turns, but never more than the whole way.
+static int strike(int type, int from, Point at)
+{
+    int plane = put(type, 1, g.cities[from].center.x, g.cities[from].center.y);
+    g.units[plane].moves = 1;
+    g.tiles[at.y][at.x].visible |= 2;
+    FightResult hit = air_fly(&g, plane, at);
+    unit_remove(&g, plane);
+    return hit;
+}
+
+static void bombs_set_the_ship_back(void)
+{
+    ready();
+    finish(home, ITEM_BUILDING(B_LAUNCH));
+    g.players[0].relation[1] = g.players[1].relation[0] = WAR;
+    Point site = g.cities[home].center;
+    CHECK(strike(U_STEALTH, foreign, site) == FIGHT_SHOT && !space_flying(&g, 0));      // nothing flies yet
+    all_parts();
+    for (int i = 0; i < 6; i++) player_take_turn(&g, 0);
+    int left = space_turns(&g, 0);
+    CHECK(left == SHIP_TURNS - 6 && space_loses(&g, 0) == SHIP_LOSES_MOST);
+    g.event_count = 0;
+    CHECK(strike(U_STEALTH, foreign, site) == FIGHT_SHOT && space_turns(&g, 0) == left + SHIP_SET_BACK);
+    bool told = false;
+    for (int i = 0; i < g.event_count; i++) told |= g.events[i].kind == EVENT_SHIP_HIT && g.events[i].who == 1 && g.events[i].other == 0 && g.events[i].extra == SHIP_SET_BACK;
+    CHECK(told);
+    left = space_turns(&g, 0);
+    strike(U_STEALTH, foreign, g.cities[other].center);                 // another city is no launch site
+    CHECK(space_turns(&g, 0) == left);
+    for (int i = 0; i < 20; i++) strike(U_STEALTH, foreign, site);      // bombs alone never stop a ship
+    CHECK_MSG(space_turns(&g, 0) == SHIP_TURNS - 6 + SHIP_LOSES_MOST && space_count(&g, 0) == SHIP_PARTS, "%d turns, %d parts", space_turns(&g, 0), space_count(&g, 0));
+    for (int i = 0; i < SHIP_TURNS - 6 + SHIP_LOSES_MOST; i++) player_take_turn(&g, 0);
+    CHECK(space_arrived(&g, 0));
+}
+
+static void stealth_bombers_fly_far_and_are_hard_to_hit(void)
+{
+    ready();
+    g.players[0].relation[1] = g.players[1].relation[0] = WAR;
+    Point at = g.cities[home].center;
+    g.tiles[at.y][at.x].visible |= 2;
+    city_add(&g.cities[home], B_FLAK);
+    int plain = put(U_BOMBER, 1, 20, 34), stealth = put(U_STEALTH, 1, 20, 34);
+    CHECK(unit_is_plane(U_STEALTH) && !unit_is_soldier(U_STEALTH) && !unit_is_boat(U_STEALTH) && unit_needs(U_STEALTH) == GOOD_OIL);
+    CHECK(air_trip(&g, plain, at) == AIR_FAR && air_trip(&g, stealth, at) == AIR_STRIKE);
+    CHECK(air_danger(&g, plain, at) > 0 && !air_danger(&g, stealth, at));            // flak never finds it
+    put(U_FIGHTER, 0, 20, 20);
+    CHECK(air_danger(&g, stealth, at) > 0 && air_danger(&g, stealth, at) < air_danger(&g, plain, at));
+    CHECK(UNITS[U_BOMBER].becomes == U_STEALTH);
 }
 
 static bool said(const Player *p, const char *words)
@@ -221,10 +277,87 @@ static void the_exhibition_helps_trade(void)
     CHECK(before > 0 && caravan_gold(&g, caravan, foreign) == before * FAIR_TIMES);
 }
 
+// The same flight finds the site and bombs it, as the one who flies knows where it stands.
+static void stealth_bombers_need_no_scout(void)
+{
+    ready();
+    finish(home, ITEM_BUILDING(B_LAUNCH));
+    all_parts();
+    g.players[0].relation[1] = g.players[1].relation[0] = WAR;
+    for (int i = 0; i < 4; i++) player_take_turn(&g, 0);
+    Point at = g.cities[home].center;
+    int left = space_turns(&g, 0), plane = put(U_STEALTH, 1, 20, 34);
+    g.tiles[at.y][at.x].visible &= ~2;
+    CHECK(air_trip(&g, plane, at) == AIR_LOOK && air_fly(&g, plane, at) == FIGHT_SHOT && !g.units[plane].moves);
+    CHECK(space_turns(&g, 0) == left + SHIP_SET_BACK);
+}
+
+static void every_unit_is_in_the_list(void)
+{
+    static Menu m;
+    ready();
+    menu_city(&m, &g, home);
+    for (int u = 0; u < UNIT_TYPES; u++) {
+        bool there = false;
+        for (int i = 0; i < m.count; i++) there |= m.lines[i].value == ITEM_UNIT(u);
+        CHECK_MSG(there == city_can_make(&g, home, ITEM_UNIT(u)), "%s", UNITS[u].name);
+    }
+    CHECK(city_can_make(&g, home, ITEM_UNIT(U_STEALTH)) && !city_can_make(&g, home, ITEM_UNIT(U_BOMBER)));
+}
+
+static void rival_thinks(void) { ai_start(&g, 1); while (ai_step(&g)) {} }
+static void rival_turn(void) { units_see(&g); rival_thinks(); }
+
+// A rival at war with whoever has a ship on its way.
+static void against_a_ship(void)
+{
+    ready();
+    finish(home, ITEM_BUILDING(B_LAUNCH));
+    all_parts();
+    for (int i = 0; i < 5; i++) player_take_turn(&g, 0);
+    g.players[0].relation[1] = g.players[1].relation[0] = WAR;
+    g.players[1].techs = g.players[1].late_techs = ~0u;
+    g.players[1].late_techs &= ~(1u << (K_ROCKETRY - 32));        // it cannot fly to space itself
+    g.players[1].gold = 300;
+    g.difficulty = 2;
+}
+
+static void rivals_bomb_the_launch_site(void)
+{
+    against_a_ship();
+    int left = space_turns(&g, 0), plane = put(U_STEALTH, 1, 20, 34);
+    rival_turn();
+    CHECK_MSG(space_turns(&g, 0) == left + SHIP_SET_BACK && !g.units[plane].moves, "%d turns, were %d", space_turns(&g, 0), left);
+}
+
+// A battle at the front is no reason to let a ship go.
+static void bombers_leave_the_front_for_a_ship(void)
+{
+    against_a_ship();
+    int left = space_turns(&g, 0);
+    for (int i = 0; i < 2; i++) put(U_STEALTH, 1, 20, 34);
+    int foe = put(U_RIFLEMAN, 0, 21, 32);
+    rival_turn();
+    CHECK_MSG(space_turns(&g, 0) == left + 2 * SHIP_SET_BACK && !g.units[foe].damage, "%d turns, were %d", space_turns(&g, 0), left);
+}
+
+static void rivals_make_stealth_bombers_against_a_ship(void)
+{
+    against_a_ship();
+    for (int i = 0; i < 3; i++) put(U_RIFLEMAN, 1, 19 + i, 34);
+    g.cities[foreign].production = 60;
+    g.cities[foreign].population = 20;
+    g.cities[foreign].item = ITEM_NONE;
+    rival_turn();
+    CHECK_MSG(g.cities[foreign].item == ITEM_UNIT(U_STEALTH), "it makes %s", item_name(&g, 1, g.cities[foreign].item));
+}
+
 int main(void)
 {
     RUN(item_numbers_never_meet); RUN(one_site_for_each_people); RUN(any_city_can_make_a_part_but_only_once); RUN(parts_take_work_not_gold);
     RUN(the_ship_arrives); RUN(taking_the_city_ends_it); RUN(everyone_hears_of_it); RUN(a_ship_is_a_reason_to_attack);
     RUN(saves_keep_the_ship); RUN(an_older_game_goes_on_with_the_exhibition); RUN(the_exhibition_helps_trade);
+    RUN(bombs_set_the_ship_back); RUN(stealth_bombers_fly_far_and_are_hard_to_hit); RUN(stealth_bombers_need_no_scout);
+    RUN(every_unit_is_in_the_list); RUN(rivals_bomb_the_launch_site); RUN(bombers_leave_the_front_for_a_ship); RUN(rivals_make_stealth_bombers_against_a_ship);
     return FINISH();
 }

@@ -56,14 +56,14 @@ static void ships_and_tired_fighters_shoot_as_well_as_they_can(void)
         airfield();
         sea(30, 40);
         int ship = put(SHIPS[i].type, 1, 35, 20);
-        CHECK_MSG(air_guns(&g, 1, (Point){35, 20}, &shooter) == SHIPS[i].guns, "%s", UNITS[SHIPS[i].type].name);
+        CHECK_MSG(air_guns(&g, U_BOMBER, 1, (Point){35, 20}, &shooter) == SHIPS[i].guns, "%s", UNITS[SHIPS[i].type].name);
         CHECK(shooter == (SHIPS[i].guns ? ship : -1));
     }
     airfield();
-    int fighter = put(U_FIGHTER, 0, 20, 20), whole = air_guns(&g, 0, (Point){20, 20}, &shooter);
+    int fighter = put(U_FIGHTER, 0, 20, 20), whole = air_guns(&g, U_BOMBER, 0, (Point){20, 20}, &shooter);
     CHECK(shooter == fighter);
     g.units[fighter].damage = 5;
-    int hurt = air_guns(&g, 0, (Point){20, 20}, &shooter);
+    int hurt = air_guns(&g, U_BOMBER, 0, (Point){20, 20}, &shooter);
     CHECK_MSG(hurt > 0 && hurt < whole, "%d, whole %d", hurt, whole);
 }
 
@@ -85,14 +85,14 @@ static void guns_and_fighters_shoot_back(void)
     airfield();
     int city = settle_at(1, 26, 20);
     Point at = {26, 20};
-    CHECK(!air_guns(&g, 1, at, &shooter));
+    CHECK(!air_guns(&g, U_BOMBER, 1, at, &shooter));
     int rifles = put(U_RIFLEMAN, 1, 26, 20);
-    CHECK(air_guns(&g, 1, at, &shooter) == FIELD_GUNS && shooter == rifles);
+    CHECK(air_guns(&g, U_BOMBER, 1, at, &shooter) == FIELD_GUNS && shooter == rifles);
     int fighter = put(U_FIGHTER, 1, 26, 20);
-    CHECK(air_guns(&g, 1, at, &shooter) == UNITS[U_FIGHTER].defense && shooter == fighter);
-    CHECK(!air_guns(&g, 1, (Point){26 + FIGHTER_GUARDS + 1, 20}, &shooter));
+    CHECK(air_guns(&g, U_BOMBER, 1, at, &shooter) == UNITS[U_FIGHTER].defense && shooter == fighter);
+    CHECK(!air_guns(&g, U_BOMBER, 1, (Point){26 + FIGHTER_GUARDS + 1, 20}, &shooter));
     g.cities[city].buildings |= 1 << B_FLAK;
-    CHECK(air_guns(&g, 1, at, &shooter) == FLAK_GUNS && shooter < 0);
+    CHECK(air_guns(&g, U_BOMBER, 1, at, &shooter) == FLAK_GUNS && shooter < 0);
     unit_reveal(&g, 0, at, 1);
     int bomber = put(U_BOMBER, 0, 20, 20), flights = 0;
     for (; g.units[bomber].active && flights < 20; flights++) { g.units[bomber].moves = 1; air_fly(&g, bomber, at); }
