@@ -1,5 +1,6 @@
 // What a rival's cities make, and how it spends its gold.
 #include "ai_parts.h"
+#include "ai_mind.h"
 
 #include <string.h>
 #include "air.h"
@@ -387,17 +388,24 @@ static int fleet_answer(int cities)
     return ai.foe_boats / 2 > cities / 3 ? cities / 3 : ai.foe_boats / 2;
 }
 
+#ifdef LEARN
+int learn_choose(const Game *g, int city, const MindStock *have, const int offered[MIND_KINDS], const int wanted[MIND_KINDS]);
+#endif
+
 int ai_pick_item(const Game *g, int city, bool soldiers)
 {
     const City *c = &g->cities[city];
     const Player_State *p = &g->players[c->owner];
     const Nature *n = nature_of(g, c->owner);
-    int best = ITEM_NONE, best_score = 0, cities = player_cities(g, c->owner);
+    int cities = player_cities(g, c->owner);
+    int offered[MIND_KINDS] = {0}, wanted_by[MIND_KINDS] = {0};         // the best of each kind, and how much it is wanted
+    int spare = ITEM_WEALTH;                // what to make when nothing is worth it
     Stock have;
     take_stock(g, c->owner, &have);
 #define OFFER(item, score) do { int i_ = (item), s_ = (score); \
     if (i_ != ITEM_NONE && city_can_make(g, city, i_)) { int t_ = city_turns_to_make(g, city, i_); s_ += ai_misjudges(g, c->owner, SLIP_ITEM, city * 256 + i_) - (t_ > 30 ? 30 : t_); \
-        if (s_ > best_score) { best_score = s_; best = i_; } } } while (0)
+        int k_ = mind_kind(i_); \
+        if (s_ > wanted_by[k_]) { wanted_by[k_] = s_; offered[k_] = i_; } } } while (0)
 
     for (int b = 0; b < BUILDING_TYPES; b++) OFFER(ITEM_BUILDING(b), building_worth(g, city, b));
     for (int w = 0; w < WONDERS; w++) OFFER(ITEM_WONDER(w), wonder_worth(g, city, w));
@@ -452,10 +460,21 @@ int ai_pick_item(const Game *g, int city, bool soldiers)
         if (!have.of[U_NUKE] && ai_ship_to_stop(g, true) >= 0 && !city_has(c, B_LAUNCH) && air_count(g, c->center) < CITY_PLANES) OFFER(ITEM_UNIT(U_NUKE), NUKE_WORTH);
         int carriers = have.of[U_CARRIER];
         if (planes >= CARRIER_LEAST && carriers * CARRIER_ROOM < planes && carriers < CARRIERS_MOST && can_afford(g, c->owner) && ai_needs_carrier(g)) OFFER(ITEM_UNIT(U_CARRIER), CARRIER_WORTH);
-        if (best_score < LEAST_WORTH && soldier != ITEM_NONE && p->gold > IDLE_GOLD) return soldier;
+        spare = soldier != ITEM_NONE && p->gold > IDLE_GOLD ? soldier : ITEM_WEALTH;
     }
 #undef OFFER
-    return best_score >= LEAST_WORTH ? best : ITEM_WEALTH;
+    offered[MIND_WEALTH] = spare, wanted_by[MIND_WEALTH] = LEAST_WORTH;
+#ifdef LEARN
+    if (soldiers) {
+        MindStock m = {have.of[U_WORKER], have.of[U_SETTLER], have.soldiers, have.shooters, boats_in(&have), have.of[U_WAR_GALLEY] + have.of[U_FRIGATE] + have.of[U_IRONCLAD] + have.of[U_DESTROYER] + have.of[U_BATTLESHIP],
+                       have.of[U_CARAVAN], have.of[U_FIGHTER] + have.of[U_BOMBER] + have.of[U_STEALTH]};
+        int kind = learn_choose(g, city, &m, offered, wanted_by);
+        if (kind >= 0) return offered[kind];
+    }
+#endif
+    int best = MIND_WEALTH;
+    for (int k = 0; k < MIND_KINDS; k++) if (offered[k] != ITEM_NONE && wanted_by[k] > wanted_by[best]) best = k;
+    return offered[best];
 }
 
 void ai_run_city(Game *g, int city)

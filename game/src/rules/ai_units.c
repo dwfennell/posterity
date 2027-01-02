@@ -115,6 +115,13 @@ static bool go_find(Game *g, int unit, bool camps, int range)
     return ai_walk(g, unit, field);
 }
 
+// Close enough to one of its cities for another to stand between them, or just past that.
+static bool by_home(const Game *g, Point at)
+{
+    for (int i = 0; i < g->city_count; i++) if (mine(g, i) && far(at, g->cities[i].center) <= SITE_SPACING * 2) return true;
+    return false;
+}
+
 bool ai_explore(Game *g, int unit)
 {
     static Point goals[MAP_MAX * MAP_MAX];
@@ -122,6 +129,10 @@ bool ai_explore(Game *g, int unit)
     int count = 0;
     int edges;
     const Point *edge = known_edge(g, ai.player, &edges);
+    // The land around home comes first: that is where the next cities go.
+    for (int i = 0; i < edges; i++) if (by_home(g, edge[i]) && path_open(g, ai.player, edge[i].x, edge[i].y)) goals[count++] = edge[i];
+    if (count && ai_go_look(g, unit, goals, count, 80, true)) return true;
+    count = 0;
     for (int i = 0; i < edges; i++) if (path_open(g, ai.player, edge[i].x, edge[i].y)) goals[count++] = edge[i];
     return ai_go_look(g, unit, goals, count, 80, true);
 }
