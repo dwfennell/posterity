@@ -43,6 +43,7 @@ static bool run_caravan(Game *g, int unit)
     Trip trip;
     if (ai_enemy_near(g, ai.player, u->at, DANGER_NEAR)) return !ai_guarded(g, ai.player, u->at) && ai_hide(g, unit);
     if (u->order == ORDER_TRADE || u->order == ORDER_SUPPLY) caravan_go(g, unit);
+    // It never repeats its trips: one tied up like that helps with no wonder, and rivals that did it won less.
     else if (caravan_trips(g, unit, &trip, 1)) caravan_send(g, unit, trip.city, trip.help);
     return false;
 }

@@ -3,6 +3,7 @@
 
 #include "city.h"
 #include "league.h"
+#include "pacts.h"
 #include "space.h"
 #include "ties.h"
 
@@ -41,13 +42,14 @@ static int menace(const Game *g, int player)
     return m > 100 ? 100 : m;
 }
 
-// A war shuts the offices of whoever leads the Trade League, even one without a fight.
-static bool offices_to_shut(const Game *g, int player, int other)
+static bool hosts(const Game *g, int player, int other)
 {
-    if (!league_near(g, other)) return false;
     for (int i = 0; i < g->city_count; i++) if (g->cities[i].owner == player && league_open(g, other, i)) return true;
     return false;
 }
+
+// A war shuts the offices of whoever leads the Trade League, even one without a fight.
+static bool offices_to_shut(const Game *g, int player, int other) { return league_near(g, other) && hosts(g, player, other); }
 
 // Whoever has a launch site, or almost enough land, is about to win. The closer to that land, the more it matters.
 int ai_race_alarm(const Game *g, int other)
@@ -155,6 +157,8 @@ static int wish_for_war(const Game *g, int other, WarCause *why)
         [CAUSE_GRUDGE] = old_scores(g, me, other) - feeling * FEELING_WISH, [CAUSE_WEAK] = (ratio - 100) / 3,
         [CAUSE_FEAR] = (menace(g, other) + alarm) * ties_doubt(g, me, other) / FRIENDLY_FROM, [CAUSE_CAPITALS] = greed};
     int wish = (feeling < COOL_BELOW ? restless(g, me) : 0) + temper + fierce + ai_riches(g, me) - gap + (ai_in_its_prime(g, me) ? PRIME_WISH : 0);
+    if (pact_trading(g, me, other)) wish -= TRADE_PEACE_WISH;
+    if (ties_betrays(g, me, other)) wish -= BETRAY_WISH;
     WarCause most = CAUSE_BORDER;
     for (int i = CAUSE_BORDER; i < CAUSES; i++) {
         wish += parts[i];
@@ -252,6 +256,22 @@ static void compare_armies(const Game *g)
             ai.outarmed |= mine_now * 100 < player_strength(g, o) * KEEP_UP_FROM;
 }
 
+// Nobody goes to war over someone's coming win without having told them so. It says it as soon as it thinks of it.
+static bool says_it_first(Game *g, int other, int wish, WarCause why)
+{
+    if (!ties_feared(g, other) || wish < WARN_WISH) return false;
+    bool told = g->deals[ai.player].with[other].warned, warned = pact_warned(g, ai.player, other);
+    return !warned && why == CAUSE_FEAR && !(told && offices_to_shut(g, ai.player, other));       // those heard of it when they took the lead, LEAGUE_NEAR turns ago
+}
+
+// Whoever has just taken the lead in the Trade League hears at once from those who can shut offices, as that soon has to follow.
+static void warn_of_shut_offices(Game *g)
+{
+    int me = ai.player;
+    for (int o = 0; o < g->player_count; o++)
+        if (o != me && g->players[o].alive && war_allowed(g, me, o) && league_leads(g, o) && hosts(g, me, o) && ties_bond(g, me, o) < FRIENDLY_FROM) pact_warned(g, me, o);
+}
+
 // A ship has to be stopped, whatever other wars there are.
 static void join_the_race(Game *g)
 {
@@ -259,7 +279,10 @@ static void join_the_race(Game *g)
     WarCause why;
     for (int o = 0; o < g->player_count; o++) if (o != me && g->players[o].alive && at_war(g, me, o) && ai_race_alarm(g, o)) return;
     for (int o = 0; o < g->player_count; o++)
-        if (g->players[o].alive && war_allowed(g, me, o) && (ai_race_alarm(g, o) || offices_to_shut(g, me, o)) && wish_for_war(g, o, &why) >= 60) { war_declare(g, me, o, why); return; }
+        if (g->players[o].alive && war_allowed(g, me, o) && (ai_race_alarm(g, o) || offices_to_shut(g, me, o))) {
+            int wish = wish_for_war(g, o, &why);
+            if (!says_it_first(g, o, wish, why) && wish >= 60) { war_declare(g, me, o, why); return; }
+        }
 }
 
 // Would it be, or stay, the ally of someone?
@@ -281,6 +304,51 @@ static void keep_friends(Game *g)
         if (!g->players[o].alive || !ai_accepts_ally(g, me, o)) continue;
         if (!g->players[o].human) { if (ai_accepts_ally(g, o, me)) { ties_ally_make(g, me, o); return; } }
         else if (!g->players[me].patience && g->players[me].since[o] >= TRUCE_TURNS) g->players[me].offers |= 1 << o;
+    }
+}
+
+// --- Trades and borders ---
+
+// It trusts them enough, and has the gold if that is what it would give.
+bool ai_accepts_trade(const Game *g, int player, int from)
+{
+    Trade t = pact_trade_for(g, player, from);
+    if (!pact_allowed(g, player, from) || pact_trading(g, player, from) || ties_feeling(g, player, from) < COOL_BELOW) return false;
+    return t.gives ? true : t.gets && g->players[player].gold >= TRADE_KEEPS && g->players[player].gold_rate >= TRADE_GOLD;
+}
+
+bool ai_accepts_borders(const Game *g, int player, int from)
+{
+    return pact_allowed(g, player, from) && !(g->players[player].wary >> from & 1) && ties_feeling(g, player, from) >= COOL_BELOW;
+}
+
+static bool fights_anyone(const Game *g, int player)
+{
+    for (int o = 0; o < g->player_count; o++) if (o != player && g->players[o].alive && at_war(g, player, o)) return true;
+    return false;
+}
+
+// Ends what it has with those it no longer trusts, and looks for something new: a trade whenever there is one,
+// and a way through someone's land while it has a war.
+static void keep_pacts(Game *g)
+{
+    int me = ai.player;
+    Player_State *p = &g->players[me];
+    bool fights = fights_anyone(g, me);
+    for (int o = 0; o < g->player_count; o++) {
+        if (o == me || !g->players[o].alive || p->relation[o] != PEACE) continue;
+        bool person = g->players[o].human;
+        if (person) pact_ask(g, me, o, ASK_NOTHING);                    // no answer is an answer
+        bool distrusts = ties_feeling(g, me, o) < COOL_BELOW;
+        if (distrusts) pact_trade_end(g, me, o);
+        if (distrusts || p->wary >> o & 1) pact_borders_end(g, me, o);
+        bool trade = ai_accepts_trade(g, me, o), way = fights && (border_closed(g, o, me)) && ai_accepts_borders(g, me, o);
+        if (person) {
+            if (!p->patience && p->since[o] >= TRUCE_TURNS && (trade || way)) pact_ask(g, me, o, trade ? ASK_TRADE : ASK_BORDERS);
+            continue;
+        }
+        if (trade && ai_accepts_trade(g, o, me)) pact_trade(g, me, o);
+        if (way && ai_accepts_borders(g, o, me)) pact_borders(g, me, o);
     }
 }
 
@@ -335,6 +403,8 @@ void ai_talk(Game *g)
     int wars = 0;
     ai.eyed = -1;
     keep_friends(g);
+    keep_pacts(g);
+    warn_of_shut_offices(g);
     for (int o = 0; o < g->player_count; o++) if (ties_demands(g, me, o)) ties_demand_answer(g, me, o, false);      // no answer is an answer
     for (int o = 0; o < g->player_count; o++) wars += g->players[o].alive && at_war(g, me, o);
     for (int o = 0; o < g->player_count; o++) {
@@ -360,6 +430,7 @@ void ai_talk(Game *g)
         if (!g->players[o].alive || !war_allowed(g, me, o)) continue;
         int wish = wish_for_war(g, o, &cause);
         wish += easy_prey(g, o, army);
+        if (says_it_first(g, o, wish, cause) && wish >= 60) wish = 59;         // it gets ready meanwhile
         if (wish > most) { most = wish; target = o; why = cause; }
     }
     if (target < 0 || most < 40) return;

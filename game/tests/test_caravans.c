@@ -249,6 +249,54 @@ static void the_screens_tell(void)
     CHECK_MSG(strstr(p.menu.info[0], "No city"), "%s", p.menu.info[0]);
 }
 
+// One that repeats its trips comes home, waits and goes again, for a part of the gold each time.
+static void it_can_go_again_and_again(void)
+{
+    trade_world();
+    int u = caravan(11, 20), once = caravan_gold(&g, u, far_one), trips = 0, turns = 0, last = 0, gold = 0;
+    CHECK(caravan_can_repeat(&g, u) && !caravan_repeats(&g, u));
+    g.units[u].automatic = 1;
+    CHECK(caravan_gold(&g, u, far_one) == once * TRIP_PAYS / 100);
+    caravan_send(&g, u, far_one, false);
+    for (; turns < 60; turns++) {
+        gold = g.players[0].gold;
+        g.turn++, g.units[u].moves = 2;
+        caravan_go(&g, u);
+        CHECK(g.units[u].active);
+        if (g.players[0].gold == gold) continue;
+        CHECK(g.players[0].gold == gold + once * TRIP_PAYS / 100);
+        if (trips++) CHECK(turns - last >= TRIP_EVERY);
+        last = turns;
+    }
+    CHECK_MSG(trips >= 3, "%d", trips);
+    g.units[u].order = ORDER_HOME;
+    g.cities[home].owner = 1;                               // nowhere to come home to
+    caravan_go(&g, u);
+    CHECK(g.units[u].active && g.units[u].order == ORDER_NONE);
+}
+
+static void the_menu_repeats_trips(void)
+{
+    static Player p;
+    trade_world();
+    int u = caravan(10, 20);
+    player_start(&p, &g);
+    p.selected = u;
+    player_update(&p, &g, (Input){.a = true}, 0.02f);
+    int line = -1;
+    for (int i = 0; i < p.menu.count; i++) if (strstr(p.menu.lines[i].text, "Repeat")) line = i;
+    CHECK(line >= 0);
+    p.menu.at = line;
+    player_update(&p, &g, (Input){.a = true}, 0.02f);
+    player_update(&p, &g, (Input){0}, 0.02f);
+    CHECK(p.screen == SCREEN_ORDERS && caravan_repeats(&g, u) && strstr(p.menu.lines[line].text, "on"));
+    p.menu.at = 1;
+    player_update(&p, &g, (Input){0}, 0.02f);
+    CHECK_MSG(strstr(p.menu.note, "every"), "%s", p.menu.note);
+    unit_order(&g, u, ORDER_NONE);
+    CHECK(!caravan_repeats(&g, u));
+}
+
 // However many pay in gold, the wonder at home stays on the list.
 static void a_wonder_is_never_crowded_out(void)
 {
@@ -265,6 +313,7 @@ static void a_wonder_is_never_crowded_out(void)
 
 int main(void)
 {
+    RUN(it_can_go_again_and_again); RUN(the_menu_repeats_trips);
     RUN(a_wonder_is_never_crowded_out);
     RUN(cities_make_them); RUN(further_pays_more); RUN(nobody_trades_in_a_war); RUN(it_walks_there_and_trades); RUN(roads_make_it_quicker);
     RUN(people_send_theirs_over_the_turns); RUN(war_on_the_way_stops_it); RUN(all_of_it_goes_into_a_wonder); RUN(even_its_own_city_can_use_it);

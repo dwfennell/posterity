@@ -15,6 +15,8 @@ bool ties_feared(const Game *g, int about);                     // close to winn
 int  ties_doubt(const Game *g, int player, int about);          // how much of its fear counts, of FRIENDLY_FROM: none for a friend
 Mood ties_mood(const Game *g, int player, int about);
 const char *ties_reason(const Game *g, int player, int about);  // what matters most in it, as a sentence
+bool ties_betrays(const Game *g, int by, int whom);             // would a war on them, or leaving them, be held against it?
+void ties_betrayed(Game *g, int by, int whom);                  // everybody else likes it less
 void ties_warm(Game *g, int player, int about, int by);         // something was done that they will remember for a while
 void ties_remember(Game *g, int player, int about, Deed what);  // for good, or until something worse, or something else long after
 Deed ties_deed(const Game *g, int player, int about);

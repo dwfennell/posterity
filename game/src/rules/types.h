@@ -113,7 +113,8 @@ _Static_assert(100 + UNIT_TYPES - UNITS_ROOM <= ITEM_PART(0), "units and parts o
 
 typedef enum { ORDER_NONE, ORDER_FORTIFY, ORDER_IMPROVE, ORDER_ROAD, ORDER_AUTO, ORDER_SLEEP, ORDER_GOTO, ORDER_ROUTE, ORDER_FORT,
                ORDER_TRADE, ORDER_SUPPLY,          // a caravan on its way to trade, or to help with a wonder
-               ORDER_POST, ORDER_RAIL } Order;
+               ORDER_POST, ORDER_RAIL,
+               ORDER_HOME } Order;                 // a caravan that repeats its trips, on its way home or waiting there
 
 // A land unit on a sea tile is aboard the boat there.
 // All zeros after `active` is a healthy settler of the first player.
@@ -123,7 +124,7 @@ typedef struct {
     bool active;
     uint8_t type, owner, damage;
     uint8_t rode : 2, order : 6;        // rode: steps along a railroad since the last one that took a move
-    uint8_t veteran : 1, acted : 1, automatic : 1;     // automatic: a worker or scout that runs itself
+    uint8_t veteran : 1, acted : 1, automatic : 1;     // automatic: a worker or scout that runs itself, or a caravan that repeats its trips
     uint8_t strode : 1;                 // the last step along a road or river was free, so the next one is not
     uint8_t wins : 4;                   // fights won; veteran: trained in a barracks, which counts as VETERAN_WINS of them
     Point goal;                         // for ORDER_GOTO and ORDER_ROUTE; for a caravan, the center of the city it goes to
@@ -175,6 +176,15 @@ typedef struct {
     struct { uint8_t what : 3, when : 5; } deed[MAX_PLAYERS];      // what it remembers of others for good: a Deed; its turn / DEED_TURNS
 } Player_State;
 
+// What one player has agreed with another; see pacts.h. Each side has its own half.
+typedef struct {
+    uint8_t sends;                              // a Good, or GOOD_NONE
+    uint8_t flags;
+    uint8_t warned;                             // 1 + turns before it may go to war over the other's coming win, or 0 if it has not said so
+    uint8_t rest;                               // turns before there can be a new one
+} Pact;
+typedef struct { Pact with[MAX_PLAYERS]; uint8_t spare; } Deals;      // spare: goods it holds twice or more, as bits
+
 typedef enum { CHANGE_BUILD, CHANGE_SHRINK, CHANGE_ROAD, CHANGE_FARM, CHANGE_RAIL } ChangeKind;
 typedef struct { ChangeKind kind; Point at; uint8_t city; } Change;
 
@@ -201,7 +211,11 @@ typedef enum {
     EVENT_SHUT_OUT,                 // a unit had to leave closed land: who = whose land, other = its owner, what = its type
     EVENT_PRESENT,                  // a rival gives someone gold: other = to whom, extra = how much, in tens
     EVENT_SHIP_HIT,                 // a launch site was bombed while the ship flew: other = whose, extra = turns it lost
-    EVENT_NUKE                      // other = whose people it hit, what = the city, or NO_CITY; extra = 1: a Missile Shield stopped it
+    EVENT_NUKE,                     // other = whose people it hit, what = the city, or NO_CITY; extra = 1: a Missile Shield stopped it
+    EVENT_TRADE,                  // what = the Good that `who` gives, extra = the one it gets
+    EVENT_TRADE_END, EVENT_BORDERS, EVENT_BORDERS_END,
+    EVENT_WARNED,                   // who = a rival that will not let `other` win
+    EVENTS
 } EventKind;
 // War: extra = 1 if it only stands by its ally, what = a WarCause.
 // Fights: who = attacker, other = defender, what = attacking unit type, extra = 1 if it won,
@@ -247,6 +261,7 @@ typedef struct {
     Unit units[MAX_UNITS];
     Moment moments[HISTORY_MOMENTS][MAX_PLAYERS];
     Note notes[HISTORY_NOTES];          // in order; the first without a kind ends them
+    Deals deals[MAX_PLAYERS];
     // Not saved.
     uint8_t now;                        // the person at the controller; the screens show what they know
     // What the last turn did, in order.

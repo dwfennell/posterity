@@ -9,7 +9,7 @@
 #include "save_format.h"
 
 #define SLOT_MAGIC 0x48534C54
-#define PARTS 7
+#define PARTS 8
 #define FIRST_PARTS 5               // those that every save has; the rest came later, and may be missing
 #define ROOM (SLOT_BLOCK - sizeof(SlotHeader))
 
@@ -53,6 +53,7 @@ static void game_parts(Game *g, int across, int cities, int units, PackPart part
     parts[4] = (PackPart){g->units, sizeof(Unit), units, 0};
     parts[5] = (PackPart){g->moments, sizeof g->moments[0], HISTORY_MOMENTS, 0};
     parts[6] = (PackPart){g->notes, sizeof(Note), HISTORY_NOTES, 0};
+    parts[7] = (PackPart){g->deals, sizeof(Deals), MAX_PLAYERS, 0};
 }
 
 // Games saved before there was wheat, horses and iron, or before coal and oil, have none, so they get some.

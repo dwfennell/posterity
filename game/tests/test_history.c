@@ -64,12 +64,12 @@ static void it_stays_in_the_save(void)
     while (g.turn < 60 && !g.win_kind) game_end_turn(&g);
     CHECK(slots_write(&slots, 1, &g) && slots_read(&slots, 1, &copy));
     CHECK(!memcmp(g.moments, copy.moments, sizeof g.moments) && !memcmp(g.notes, copy.notes, sizeof g.notes) && g.notes[3].kind);
-    // One from before there was a history has two parts less, and opens with none.
+    // One from before there was a history has three parts less, and opens with none.
     SlotHeader h;
     uint8_t *area = NULL;
     for (int a = 0; a < SLOT_AREAS; a++) if (slots.copies[a].order) area = memory + a * SLOT_BLOCK;
     memcpy(&h, area, sizeof h);
-    CHECK(h.later == 2);
+    CHECK(h.later == 3);
     h.later = 0, h.sum = 0;
     h.bytes = pack_first_parts(&g, area + sizeof h, SLOT_BLOCK - sizeof h);
     uint32_t sum = 2166136261u;

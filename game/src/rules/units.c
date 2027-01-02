@@ -296,7 +296,7 @@ static void step_onto(Game *g, int unit, Point to, int cost)
     unit_place(g, unit, to);
     u->moves = afloat ? 0 : u->moves - cost;
     u->acted = 1;
-    bool under_way = u->order == ORDER_AUTO || u->order == ORDER_GOTO || u->order == ORDER_ROUTE || u->order == ORDER_TRADE || u->order == ORDER_SUPPLY;
+    bool under_way = u->order == ORDER_AUTO || u->order == ORDER_GOTO || u->order == ORDER_ROUTE || u->order == ORDER_TRADE || u->order == ORDER_SUPPLY || u->order == ORDER_HOME;
     if (!under_way) u->order = ORDER_NONE;
     if (unit_aboard(g, unit)) u->order = ORDER_NONE, u->automatic = 0;
     unit_look(g, unit);

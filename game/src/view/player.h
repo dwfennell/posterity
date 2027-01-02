@@ -78,6 +78,8 @@ typedef struct {
     uint8_t made[MAX_CITIES];   // what each city has finished since its last orders, or ITEM_NONE
     int city, offer;            // the city or the player that a screen is about; offer: -1 if none
     bool demand;                // what they want is gold
+    uint8_t asks;               // an Ask: or a trade, or a way through our land
+    uint8_t warned_by;          // rivals that have just said they will not let us win, as bits
     int talk;                   // whom SCREEN_TALK is with
     uint8_t warned[MAX_PLAYERS];    // who has come close to winning: the Warnings this player has had
     uint64_t alarmed;           // cities with an enemy near, as bits

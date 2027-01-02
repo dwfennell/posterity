@@ -37,7 +37,7 @@ Hold every capital, yours too: the first city of each people.
 Learn {LAUNCH_TECH} and build a Launch Site. Then any of your cities can make the three parts of a ship: the Engine ({ENGINE_TECH}), Guidance ({GUIDANCE_TECH}) and Life Support ({LIFE_TECH}). Each takes {PART_COST} production, and nothing can hurry it. With the third part the ship leaves, and you win when it arrives {SHIP_TURNS} turns later. Lose the city with the Launch Site before that, and it is all lost. See *Stopping a winner*. All but your friends come to stop you.
 
 ## The Trade League
-Learn {LEAGUE_TECH}, and have open trade offices in {LEAGUE_PERCENT}% of all foreign cities, but at least {LEAGUE_LEAST}. Lead for {LEAGUE_TURNS} turns in all, and you win. War shuts offices until there is peace. If that costs you the lead, you lose a turn of it every {LEAGUE_FADES}. After {LEAGUE_NEAR} turns, all but friends may attack. See *Caravans*.
+Learn {LEAGUE_TECH}, and have open trade offices in {LEAGUE_PERCENT}% of all foreign cities, at least {LEAGUE_LEAST}, and one or more with every other people. Lead for {LEAGUE_TURNS} turns in all, and you win. War shuts offices until there is peace. If that costs you the lead, you lose a turn of it every {LEAGUE_FADES}. After {LEAGUE_NEAR} turns, all but friends may attack. So one people at war with you holds you up. See *Caravans*.
 
 ## Score
 If nobody has won by turn {LAST_TURN}, the best score wins: 2 points a person, 1 a tile, {TECH_SCORE} a technology. Z then shows the history.
@@ -402,7 +402,7 @@ Bring them to one of your cities. They can do one great thing, once: **study**, 
 
 Your land is all that your cities can reach, and colored lines show where it ends. Nobody else can found a city there. At first anyone at peace may cross it. Once a people knows {BORDER_TECH}, its land is closed: strangers are sent out, and nobody comes in.
 
-- **Friends and allies** may walk through.
+- **Friends and allies** may walk through, and so may those you agreed on **open borders** with.
 - **Caravans** always may.
 - **At sea**, the water right beside a people's houses is theirs too, once they also know {PORT_TECH}. Boats of strangers stay out of it.
 - **In a war** no border holds.
@@ -420,6 +420,7 @@ Learn Currency, make a caravan and choose a city.
 - **Trade** pays {TRADE_BASE} gold and {TRADE_STEP} more for each tile from home, up to {TRADE_FAR} tiles. Cities of other peoples pay {TRADE_ABROAD}% more, but only in peace.
 - **Trade offices** open with the first caravan to a foreign city. Each turn of peace, one pays you {OFFICE_GOLD} gold and the city's owner {OFFICE_HOST_GOLD}. From then on caravans bring only half there. Whoever takes the city shuts all its offices. The **World** page names one that you have no office in yet.
 - **Ships** carry them once you know {PORT_TECH}: from any of your ports to any port of a people you have met, at once.
+- **Repeat trips** keeps a caravan going. It comes home, waits, and sets out again every {TRIP_EVERY} turns, for {TRIP_PAYS}% of the gold. *Wake up* ends that.
 - **Help a wonder**, and it adds {CARAVAN_COST} production to one that your city is building.
 
 ![A caravan and where it could go](caravan.png)
@@ -441,6 +442,26 @@ You are at peace with everyone you meet. For {TRUCE_TURNS} turns after that, or 
 **A demand for gold** often comes before war. Pay for a new treaty, or risk it. They may not dare if you look strong. Ashfolk never ask.
 
 ![Talking to a friendly rival](talk-close.png)
+
+# Agreements
+
+Talk to a people at peace with you to agree on these. Rivals ask you too, and agree among themselves. War ends all of it.
+
+## Trading goods
+Whoever holds the same resource twice can spare one. Swap yours for one that you lack, and both of you have both. With nothing to swap, {TRADE_GOLD} gold a turn makes up for it. It lasts as long as both sides want it and still hold what they give. Those who trade like each other better, and think twice about a war.
+
+## Open borders
+You walk through their land and they through yours, whatever {BORDER_TECH} says. They agree if they trust you and no army of yours stands near their cities. Before a war, all guests go home.
+
+After either of these ends, there is no new one for {PACT_REST} turns.
+
+## Your good name
+Attack a people that trades with you, opened its borders to you or counts you a friend, and **everyone else likes you less**. So does leaving an ally. The menu says so before you choose. Nobody minds if it stops a winner.
+
+## Warnings
+A rival that will not let you win says so first. You have {WARN_TURNS} turns or more before it comes. Win it over, or get your walls ready.
+
+> Between two players, resources and alliances are not in the menu. Open borders are: each opens their own.
 
 # Stopping a winner
 

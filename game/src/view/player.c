@@ -19,6 +19,7 @@
 #include "../rules/map.h"
 #include "../rules/nuke.h"
 #include "../rules/path.h"
+#include "../rules/pacts.h"
 #include "../rules/players.h"
 #include "../rules/roads.h"
 #include "tree.h"
@@ -354,6 +355,7 @@ static void obey(Player *p, Game *g, int action)
         take_unit(p, g, action - DO_CARGO);
         return;
     }
+    if (action == DO_REPEAT) { u->automatic = !u->automatic; return; }
     if (action >= DO_TRIP && action < DO_TRIP + p->menu.trip_count) {
         const Trip *t = &p->menu.trips[action - DO_TRIP];
         p->news_count = 0;
@@ -383,7 +385,7 @@ static void obey(Player *p, Game *g, int action)
     case DO_UPGRADE: case DO_UPGRADE_ALSO: unit_upgrade_to(g, unit, unit_upgrade_type(u->type, action - DO_UPGRADE)); break;
     case DO_JOIN: if (unit_join(g, unit)) tell(p, "Three %s march as one.", unit_of(g, u)->name); break;
     case DO_DISBAND: open_screen(p, SCREEN_DISBAND); return;
-    case DO_TRIP: case DO_ATTACK: case DO_CARGO: break;
+    case DO_REPEAT: case DO_TRIP: case DO_ATTACK: case DO_CARGO: break;
     }
     after_order(p, g);
 }
@@ -680,6 +682,7 @@ static void write_letter(Player *p, int offer, const char *title, const char *te
     SAY(p->letter[1], "%s", text);
     p->offer = p->speaker = offer;
     p->demand = false;
+    p->asks = ASK_NOTHING;
     open_screen(p, SCREEN_LETTER);
 }
 
@@ -735,6 +738,26 @@ static void talk_ally(Player *p, Game *g, int other, bool leave)
     p->speaker = other;
 }
 
+static void talk_pacts(Player *p, Game *g, int other, int value)
+{
+    char title[MENU_WIDTH + 2];
+    const char *says;
+    if (value == TALK_TRADE) {
+        if (!ai_accepts_trade(g, other, g->now)) return;
+        pact_trade(g, g->now, other);
+        player_count_income(g, g->now);
+        says = "Agreed, for as long as we have peace.";
+    } else if (value == TALK_TRADE_END) { pact_trade_end(g, g->now, other); player_count_income(g, g->now); says = "As you wish. Our traders go home."; }
+    else if (value == TALK_BORDERS) {
+        if (!g->players[other].human && !ai_accepts_borders(g, other, g->now)) return;
+        pact_borders(g, g->now, other);
+        says = g->players[other].human ? "Their units may now walk through your land." : "Walk through our land, and we through yours.";
+    } else { pact_borders_end(g, g->now, other); says = "Then our people will stay out of each other's land."; }
+    SAY(title, "The %s", player_name(g, other));
+    write_letter(p, -1, title, says);
+    p->speaker = other;
+}
+
 static void talk(Player *p, Game *g, int value)
 {
     int other = p->talk;
@@ -743,11 +766,26 @@ static void talk(Player *p, Game *g, int value)
     else if (value == TALK_ALLY || value == TALK_LEAVE) talk_ally(p, g, other, value == TALK_LEAVE);
     else if (value == TALK_WAR && war_allowed(g, g->now, other)) {
         char text[MENU_WIDTH + 2];
+        bool betrays = ties_betrays(g, g->now, other);
         war_declare(g, g->now, other, CAUSE_NONE);
-        SAY(text, "You are now at war with the %s.", player_name(g, other));
+        SAY(text, betrays ? "They trusted you. Now others trust you less." : "You are now at war with the %s.", player_name(g, other));
         write_letter(p, -1, "War!", text);
         p->speaker = other;
-    } else if (value >= TALK_JOIN) talk_join(p, g, other, value - TALK_JOIN);
+    } else if (value >= TALK_TRADE && value <= TALK_BORDERS_END) talk_pacts(p, g, other, value);
+    else if (value >= TALK_JOIN) talk_join(p, g, other, value - TALK_JOIN);
+}
+
+// To a rival that wants a trade, or a way through our land.
+static void answer_ask(Player *p, Game *g, bool yes)
+{
+    int o = p->offer;
+    pact_ask(g, o, g->now, ASK_NOTHING);
+    if (!yes) g->players[o].patience = PATIENCE_TURNS;
+    else if (p->asks == ASK_BORDERS) pact_borders(g, o, g->now);
+    else {
+        pact_trade(g, o, g->now);
+        player_count_income(g, g->now);
+    }
 }
 
 static void choose(Player *p, Game *g)
@@ -796,6 +834,7 @@ static void choose(Player *p, Game *g)
         break;
     case SCREEN_LETTER:
         if (p->offer >= 0 && p->demand) ties_demand_answer(g, p->offer, g->now, true);
+        else if (p->offer >= 0 && p->asks) answer_ask(p, g, true);
         else if (p->offer >= 0 && at_war(g, g->now, p->offer)) peace_make(g, g->now, p->offer);
         else if (p->offer >= 0) ties_ally_make(g, g->now, p->offer);
         p->offer = -1;
@@ -813,6 +852,7 @@ static void choose(Player *p, Game *g)
 static void back(Player *p, Game *g)
 {
     if (p->screen == SCREEN_LETTER && p->offer >= 0 && p->demand) ties_demand_answer(g, p->offer, g->now, false);
+    else if (p->screen == SCREEN_LETTER && p->offer >= 0 && p->asks) answer_ask(p, g, false);
     else if (p->screen == SCREEN_LETTER && p->offer >= 0) {
         g->players[p->offer].offers &= ~(1 << g->now);
         g->players[p->offer].patience = PATIENCE_TURNS;
@@ -855,6 +895,24 @@ static bool warn_of_a_win(Player *p, const Game *g)
     return false;
 }
 
+// Those who will not let us win say so together.
+static bool warned_by_rivals(Player *p, const Game *g)
+{
+    char title[MENU_WIDTH + 2];
+    int first = -1, count = 0;
+    for (int o = 0; o < g->player_count; o++)
+        if (p->warned_by >> o & 1 && g->players[o].alive && !at_war(g, g->now, o)) { if (first < 0) first = o; count++; }
+    p->warned_by = 0;
+    if (!count) return false;
+    if (count == 1) SAY(title, "The %s warn you", player_name(g, first));
+    else SAY(title, "%d peoples warn you", count);
+    bool trade = league_leads(g, g->now) || league_near(g, g->now);
+    write_letter(p, -1, title, space_city(g, g->now) >= 0 ? "Your ship must not fly. We will come to stop it." : trade ? "Your traders rule the world. We will shut their offices."
+                 : "You hold too much land. We will not stand by.");
+    p->speaker = first;
+    return true;
+}
+
 // Things that need an answer, one at a time, whenever the map is showing.
 static void raise_matters(Player *p, Game *g)
 {
@@ -877,6 +935,7 @@ static void raise_matters(Player *p, Game *g)
             return;
         }
     }
+    if (warned_by_rivals(p, g)) return;
     if (warn_of_a_win(p, g)) return;
     for (int o = 0; o < g->player_count; o++)
         if ((g->players[o].offers >> g->now & 1) && g->players[o].alive) {
@@ -898,6 +957,21 @@ static void raise_matters(Player *p, Game *g)
             p->demand = true;
             return;
         }
+    for (int o = 0; o < g->player_count; o++) {
+        Ask ask = o == g->now ? ASK_NOTHING : pact_asked(g, o, g->now);
+        if (!ask) continue;
+        char title[MENU_WIDTH + 2], text[MENU_WIDTH + 2];
+        Trade t = pact_trade_for(g, g->now, o);
+        if (!pact_allowed(g, g->now, o) || (ask == ASK_TRADE ? pact_trading(g, g->now, o) || (!t.gives && !t.gets) : pact_lets_in(g, g->now, o))) { pact_ask(g, o, g->now, ASK_NOTHING); continue; }
+        SAY(title, ask == ASK_TRADE ? "The %s want to trade" : "The %s want open borders", player_name(g, o));
+        if (ask == ASK_BORDERS) SAY(text, "Let each other's units walk through.");
+        else if (t.gives && t.gets) SAY(text, "Our %s for your %s. Both of us keep some.", good_name(t.gets), good_name(t.gives));
+        else if (t.gets) SAY(text, "Our %s for %d gold a turn.", good_name(t.gets), TRADE_GOLD);
+        else SAY(text, "%d gold a turn for your %s.", TRADE_GOLD, good_name(t.gives));
+        write_letter(p, o, title, text);
+        p->asks = ask;
+        return;
+    }
     if (p->learned[0]) { open_research(p, g); return; }
     if (standings_due(g) && p->stood != g->turn) { p->stood = g->turn; open_screen(p, SCREEN_STANDINGS); }
 }
@@ -1213,6 +1287,10 @@ void player_news(Player *p, const Game *g)
                 if (e->kind == EVENT_WAR && on_me && !e->extra && !g->players[e->who].human) p->war_from = e->who, p->war_why = e->what;
                 else if (e->kind == EVENT_WAR && on_me) tell(p, e->extra ? "The %s join their ally against you!" : "The %s declare war on you!", who);
                 if (e->kind == EVENT_ALLIED && (mine || on_me)) tell(p, "The %s are your allies.", player_name(g, mine ? e->other : e->who));
+                if (e->kind == EVENT_WARNED && on_me) p->warned_by |= 1 << e->who;
+                if (e->kind == EVENT_TRADE_END && on_me) tell(p, "The %s end our trade.", who);
+                if (e->kind == EVENT_TRADE_END && mine) tell(p, "Our trade with the %s is over.", player_name(g, e->other));
+                if (e->kind == EVENT_BORDERS_END && on_me) tell(p, "The %s close their borders.", who);
                 if (e->kind == EVENT_ALLY_LEFT && on_me) tell(p, "The %s end the alliance!", who);
                 if (e->kind == EVENT_WARY && on_me) tell(p, "The %s are wary of your army.", who);
                 if (e->kind == EVENT_PEACE && (mine || on_me)) tell(p, "You are at peace with the %s.", player_name(g, mine ? e->other : e->who));
@@ -1444,7 +1522,7 @@ void player_info(const Player *p, const Game *g, char *out, int size)
         return;
     }
     if (foreign >= 0 && g->units[foreign].owner != g->now) { their_unit(g, foreign, out, size); return; }
-    static const char *DOING[] = {"", "  holding", "  building", "  road", "  automatic", "  resting", "  on the way", "  road to city", "  building", "  off to trade", "  to a wonder", "  building", "  railroad"};
+    static const char *DOING[] = {"", "  holding", "  building", "  road", "  automatic", "  resting", "  on the way", "  road to city", "  building", "  off to trade", "  to a wonder", "  building", "  railroad", "  trades again"};
     Point at = p->focus.cursor;
     const Tile *t = &g->tiles[at.y][at.x];
     int unit = p->selected >= 0 ? p->selected : my_unit_at(g, at);

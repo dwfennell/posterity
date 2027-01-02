@@ -311,6 +311,10 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #define CROWD_TILES 7               // a new city closer than this to one of theirs is too close
 #define CROWD_GRUDGE 3
 #define WAR_GRUDGE 4                // for declaring war, on them or on their ally
+#define TRADE_GOLD 5                // a turn, for a resource with nothing to swap
+#define PACT_REST 10                // turns after the end of a trade or of open borders before there can be a new one
+#define WARN_TURNS 3                // between a rival's warning and its war to stop a winner
+#define BETRAYAL_GRUDGE 2           // everybody's, for attacking or leaving someone who trusted you
 #define PEACE_SOONEST 8             // turns before a rival at war ends it for nothing
 #define TRUCE_TURNS 10              // no new war sooner than this after peace or meeting
 
@@ -324,7 +328,7 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #ifndef DOMINION_TURNS
 #define DOMINION_TURNS 5            // to hold it, in all
 #endif
-// The Trade League: open offices in this many of all foreign cities, for this many turns.
+// The Trade League: open offices in this many of all foreign cities, and with every other people, for this many turns.
 #define LEAGUE_TECH K_ECONOMICS
 #define LEAGUE_NEAR 3               // turns in the lead before the others act
 #ifndef LEAGUE_PERCENT
@@ -377,6 +381,8 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #define TRADE_STEP 3
 #endif
 #define TRADE_FAR 24                // further pays no more
+#define TRIP_PAYS 50                // percent, each time, for a caravan that is not used up
+#define TRIP_EVERY 10             // turns; it waits at home for the next time
 #ifndef TRADE_ABROAD
 #define TRADE_ABROAD 50             // percent more in someone else's city
 #endif

@@ -8,6 +8,7 @@
 #include "great.h"
 #include "history.h"
 #include "league.h"
+#include "pacts.h"
 #include "rules.h"
 #include "space.h"
 #include "ties.h"
@@ -191,7 +192,7 @@ void players_meet(Game *g, int a, int b)
 bool border_closed(const Game *g, int owner, int visitor)
 {
     return owner != visitor && owner < g->player_count && visitor < g->player_count && g->players[owner].relation[visitor] == PEACE &&
-           tech_known(g, owner, BORDER_TECH) && !ties_welcome(g, owner, visitor);
+           tech_known(g, owner, BORDER_TECH) && !ties_welcome(g, owner, visitor) && !pact_lets_in(g, owner, visitor);
 }
 
 bool war_allowed(const Game *g, int a, int b)
@@ -202,6 +203,8 @@ bool war_allowed(const Game *g, int a, int b)
 void war_declare(Game *g, int a, int b, WarCause why)
 {
     if (!war_allowed(g, a, b)) return;
+    if (ties_betrays(g, a, b)) ties_betrayed(g, a, b);
+    pacts_end(g, a, b);
     set_relation(g, a, b, WAR);
     ties_warm(g, b, a, -WAR_GRUDGE);
     ties_remember(g, b, a, DEED_WAR);
@@ -212,6 +215,7 @@ void war_declare(Game *g, int a, int b, WarCause why)
     if (ally < 0) return;
     ties_warm(g, ally, a, -WAR_GRUDGE);
     if (g->players[ally].human || !war_allowed(g, ally, a)) return;
+    pacts_end(g, ally, a);
     set_relation(g, ally, a, WAR);
     event_add(g, (Event){.kind = EVENT_WAR, .who = ally, .other = a, .extra = 1});
 }
@@ -399,7 +403,7 @@ void player_income_under(const Game *g, int player, int government, int *out_gol
     }
     gold = gold * (100 + (wonder_holder(g, W_BAZAAR) == player ? BAZAAR_PERCENT : 0) + government_percent_under(g, player, government, EFFECT_GOLD)) / 100;
     science = science * (100 + (wonder_holder(g, W_LIBRARY) == player ? GREAT_LIBRARY_PERCENT : 0) + government_percent_under(g, player, government, EFFECT_SCIENCE)) / 100;
-    *out_gold = gold / 100 * (100 + player_trait(g, player, MERCHANT)) / 100 - upkeep(g, player, government) + league_income(g, player);
+    *out_gold = gold / 100 * (100 + player_trait(g, player, MERCHANT)) / 100 - upkeep(g, player, government) + league_income(g, player) + pact_income(g, player);
     *out_science = (science + 50) / 100 * (100 + player_trait(g, player, SCHOLARLY)) / 100;
 }
 
@@ -478,21 +482,33 @@ int good_seen(const Game *g, int player, const Tile *t)
     return good && tech_known(g, player, good_tech(good)) ? good : GOOD_NONE;
 }
 
-bool player_holds(const Game *g, int player, int good) { return g->players[player].goods >> good & 1; }
+bool player_holds(const Game *g, int player, int good)
+{
+    if (g->players[player].goods >> good & 1) return true;
+    for (int o = 0; o < MAX_PLAYERS && player < MAX_PLAYERS; o++) if (o != player && good && g->deals[o].with[player].sends == good) return true;
+    return false;
+}
+
+static void found_good(Game *g, int player, int good)
+{
+    Player_State *p = &g->players[player];
+    if (player < MAX_PLAYERS && p->goods >> good & 1) g->deals[player].spare |= 1 << good;
+    p->goods |= 1 << good;
+}
 
 void players_count_land(Game *g)
 {
     int people[MAX_PLAYERS] = {0};
-    for (int i = 0; i < g->player_count; i++) g->players[i].land = g->players[i].goods = 0;
+    for (int i = 0; i < g->player_count; i++) g->players[i].land = g->players[i].goods = g->deals[i].spare = 0;
     for (int y = 0; y < map_size; y++)
         for (int x = 0; x < map_size; x++) {
             int city = g->tiles[y][x].city;
             if (city != NO_CITY) g->players[g->cities[city].owner].land += map_buildable(g, x, y);
             if (city != NO_CITY && (g->tiles[y][x].density || g->tiles[y][x].worked)) {
-                g->players[g->cities[city].owner].goods |= 1 << good_seen(g, g->cities[city].owner, &g->tiles[y][x]);
+                found_good(g, g->cities[city].owner, good_seen(g, g->cities[city].owner, &g->tiles[y][x]));
             } else if (g->tiles[y][x].fort && (g->tiles[y][x].good || g->tiles[y][x].late)) {
                 int soldier = unit_soldier_at(g, (Point){x, y});
-                if (soldier >= 0) g->players[g->units[soldier].owner].goods |= 1 << good_seen(g, g->units[soldier].owner, &g->tiles[y][x]);
+                if (soldier >= 0) found_good(g, g->units[soldier].owner, good_seen(g, g->units[soldier].owner, &g->tiles[y][x]));
             }
         }
     for (int i = 0; i < g->city_count; i++) people[g->cities[i].owner] += g->cities[i].population;

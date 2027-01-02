@@ -12,6 +12,7 @@
 #include "../rules/combat.h"
 #include "../rules/caravan.h"
 #include "../rules/path.h"
+#include "../rules/pacts.h"
 #include "../rules/players.h"
 #include "help.h"
 #include "land.h"
@@ -124,6 +125,7 @@ static void caravan_orders(Menu *m, const Game *g, int unit)
     else if (!m->trip_count) SAY(m->info[0], "No city it can reach would pay for this.");
     else if (u->home) SAY(m->info[0], "From %s. Cities far away pay more.", city_name(g, u->home - 1));
     for (int i = 0; i < m->trip_count; i++) menu_add(m, DO_TRIP + i, true, "%s: %s", m->trips[i].help ? "Help" : "Trade", city_name(g, m->trips[i].city));
+    if (m->trip_count && caravan_can_repeat(g, unit)) menu_add(m, DO_REPEAT, true, "Repeat trips\t%s", u->automatic ? "on" : "off");
 }
 
 static void add_upgrades(Menu *m, const Game *g, int unit)
@@ -159,6 +161,7 @@ static void describe_trip(Menu *m, const Game *g, int unit, const Trip *t)
     int owner = g->cities[t->city].owner;
     if (t->turns) SAY(when, "%d turn%s", t->turns, t->turns == 1 ? "" : "s");
     if (t->help) SAY(m->note, "%s: +%d, %s", item_name(g, g->now, g->cities[t->city].item), t->amount, when);
+    else if (caravan_repeats(g, unit)) SAY(m->note, "+%d gold, %s, and every %d turns.%s", t->amount, when, TRIP_EVERY, t->office ? " An office." : "");
     else if (t->office) SAY(m->note, "+%d gold, %s. Opens a trade office.", t->amount, when);
     else if (owner != g->units[unit].owner) SAY(m->note, "+%d gold, %s. Half, with an office there.", t->amount, when);
     else SAY(m->note, "+%d gold, %s. Other peoples pay more.", t->amount, when);
@@ -229,6 +232,7 @@ static void describe_order(Menu *m, const Game *g, int unit)
     case DO_STUDY: SAY(m->note, "To learn %s sooner.", learning < TECHS ? TECHNOLOGIES[learning].name : "nothing"); break;
     case DO_BUILD: SAY(m->note, "Toward what the city makes now."); break;
     case DO_TRADE: SAY(m->note, "Gold for you, at once."); break;
+    case DO_REPEAT: SAY(m->note, "It comes back each time, for %d%% of the gold.", TRIP_PAYS); break;
     case DO_TRIP: case DO_ATTACK: case DO_CARGO: break;
     }
 }
@@ -474,6 +478,32 @@ static void add_peace(Menu *m, const Game *g, int other)
     }
 }
 
+// Goods and borders. What cannot be done says why.
+static void add_pacts(Menu *m, const Game *g, int other)
+{
+    int me = g->now, rest = g->deals[me].with[other].rest;
+    bool person = g->players[other].human, trusts = person || ties_feeling(g, other, me) >= COOL_BELOW;
+    char words[MENU_WIDTH + 2], *why = NULL;
+    if (rest) { SAY(words, "in %d turn%s", rest, rest == 1 ? "" : "s"); why = words; }
+    else if (!trusts) why = "they do not trust you";
+    if (pact_trading(g, me, other)) {
+        char now[MENU_WIDTH + 2];
+        trade_words(pact_trade_now(g, me, other), now, sizeof now);
+        menu_add(m, TALK_TRADE_END, true, "End trade\t%s", now);
+    } else if (!person) {
+        Trade t = pact_trade_for(g, me, other);
+        char offer[MENU_WIDTH + 2];
+        trade_words(t, offer, sizeof offer);
+        bool any = t.gives || t.gets, rich = t.gives || g->players[me].gold >= TRADE_GOLD, yes = any && rich && ai_accepts_trade(g, other, me);
+        menu_add(m, TALK_TRADE, yes, "Trade\t%s", !any || yes ? offer : why ? why : rich ? "they cannot pay" : "you cannot pay");
+    }
+    if (pact_lets_in(g, me, other)) menu_add(m, TALK_BORDERS_END, true, "Close borders");
+    else if (border_closed(g, other, me) || border_closed(g, me, other)) {
+        bool yes = person ? pact_allowed(g, me, other) : ai_accepts_borders(g, other, me);
+        menu_add(m, TALK_BORDERS, yes, "Open borders\t%s", why ? why : person ? (pact_lets_in(g, other, me) ? "they let you in" : "let them in") : yes ? "both may pass" : "your army is too near");
+    }
+}
+
 void menu_talk(Menu *m, const Game *g, int other)
 {
     const Player_State *me = &g->players[g->now];
@@ -500,12 +530,13 @@ void menu_talk(Menu *m, const Game *g, int other)
                 menu_add(m, TALK_ALLY, mine < 0 && theirs < 0 && friendly && !left && !ties_feared(g, g->now), "Alliance\t%s", left ? "never again" : mine >= 0 ? "you have an ally" : theirs >= 0 ? "they have an ally" : friendly && ties_feared(g, g->now) ? "not if you may win" : friendly ? "they are willing" : "if they are friendly");
             }
         }
+        add_pacts(m, g, other);
         if (ties_allied(g, g->now, other)) {
             menu_add(m, TALK_LEAVE, true, "End the alliance");
             SAY(m->note, "Then a treaty bars war for %d turns.", TRUCE_TURNS);
         }
         else if (left > 0) menu_add(m, TALK_WAR, false, "Declare war\tin %d turn%s", left, left == 1 ? "" : "s");
-        else menu_add(m, TALK_WAR, true, "Declare war");
+        else menu_add(m, TALK_WAR, true, ties_betrays(g, g->now, other) ? "Declare war\teveryone will resent it" : "Declare war");
     }
     if (!m->note[0]) memory_words(g, other, m->note, sizeof m->note);
     menu_move(m, 0);

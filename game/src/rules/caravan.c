@@ -15,7 +15,8 @@
 
 static bool is_caravan(const Unit *u) { return u->active && u->type == U_CARAVAN; }
 
-int caravan_pays(const Game *g, int player, int home, int city)
+// Before an office there takes its share.
+static int full_price(const Game *g, int player, int home, int city)
 {
     const City *c = &g->cities[city];
     bool abroad = c->owner != player;
@@ -29,14 +30,28 @@ int caravan_pays(const Game *g, int player, int home, int city)
     }
     if (distance > TRADE_FAR) distance = TRADE_FAR;
     int gold = (TRADE_BASE + distance * TRADE_STEP) * (100 + (abroad ? TRADE_ABROAD : 0)) / 100 * (wonder_holder(g, W_EXHIBITION) == player ? FAIR_TIMES : 1);
-    gold = gold * (100 + unit_more(g, player, U_CARAVAN)) / 100;
-    return abroad && league_office(g, player, city) ? gold * OFFICE_AGAIN / 100 : gold;
+    return gold * (100 + unit_more(g, player, U_CARAVAN)) / 100;
 }
+
+int caravan_pays(const Game *g, int player, int home, int city)
+{
+    int gold = full_price(g, player, home, city);
+    return g->cities[city].owner != player && league_office(g, player, city) ? gold * OFFICE_AGAIN / 100 : gold;
+}
+
+bool caravan_can_repeat(const Game *g, int unit)
+{
+    const Unit *u = &g->units[unit];
+    return is_caravan(u) && u->home && u->home <= g->city_count && g->cities[u->home - 1].owner == u->owner;
+}
+
+bool caravan_repeats(const Game *g, int unit) { return g->units[unit].automatic && caravan_can_repeat(g, unit); }
 
 int caravan_gold(const Game *g, int unit, int city)
 {
     const Unit *u = &g->units[unit];
-    return is_caravan(u) ? caravan_pays(g, u->owner, u->home - 1, city) : 0;
+    if (!is_caravan(u)) return 0;
+    return caravan_repeats(g, unit) ? full_price(g, u->owner, u->home - 1, city) * TRIP_PAYS / 100 : caravan_pays(g, u->owner, u->home - 1, city);
 }
 
 bool caravan_knows(const Game *g, int player, int city)
@@ -92,7 +107,7 @@ static int way_to(const Game *g, int city, PathField field)
 }
 
 #define OFFICE_WORTH 80             // in gold, for one more office
-static int trip_worth(Trip t) { return (t.amount * (t.help ? GOLD_FOR_MADE : 1) + (t.office ? OFFICE_WORTH : 0)) * 100 / (t.turns + SETTING_OUT); }
+static int trip_worth(Trip t) { return (t.amount * (t.help ? GOLD_FOR_MADE : 1) + t.office * OFFICE_WORTH) * 100 / (t.turns + SETTING_OUT); }
 
 static int insert(Trip *out, int count, int room, Trip t)
 {
@@ -142,7 +157,7 @@ int caravan_trips(const Game *g, int unit, Trip *out, int room)
             count = insert(out, count, room, t);
             if (!best_help.help || trip_worth(t) > trip_worth(best_help)) best_help = t;
         }
-        if (gold) t.help = false, t.office = g->cities[i].owner != u->owner && !league_office(g, u->owner, i) && !(to_come >> i & 1), t.amount = gold, count = insert(out, count, room, t);
+        if (gold) t.help = false, t.office = g->cities[i].owner != u->owner && !league_office(g, u->owner, i) && !(to_come >> i & 1) ? 1 + league_lacks(g, u->owner, g->cities[i].owner) : 0, t.amount = gold, count = insert(out, count, room, t);
     }
     bool helps = false;
     for (int i = 0; i < count; i++) helps |= out[i].help;
@@ -164,26 +179,40 @@ static void arrive(Game *g, int unit, int city, int amount)
         g->tiles[c->center.y][c->center.x].seen |= 1 << u->owner;
         if (league_welcome(g, u->owner, city)) event_add(g, (Event){.kind = EVENT_OFFICE, .who = u->owner, .other = c->owner, .what = city, .at = c->center});
     }
-    u->active = false;
+    if (!help && caravan_repeats(g, unit)) u->order = ORDER_HOME, u->moves = 0;
+    else u->active = false;
 }
 
-void caravan_go(Game *g, int unit)
+// True once it is beside the city.
+static bool walk_to(Game *g, int unit, int city)
 {
     static PathField field;
     static Point goals[MAP_MAX * MAP_MAX];
     Unit *u = &g->units[unit];
-    int city = g->tiles[u->goal.y][u->goal.x].city, count = 0;
-    int amount = city >= g->city_count ? 0 : u->order == ORDER_SUPPLY ? caravan_help(g, unit, city) : caravan_gold(g, unit, city);
-    if (!amount) { u->order = ORDER_NONE; return; }         // a war, or the wonder is finished: ask again
-    if (caravan_there(g, unit, city) || (u->moves && u->order == ORDER_TRADE && caravan_sails(g, u->owner, u->at, city))) { arrive(g, unit, city, amount); return; }
     const City *c = &g->cities[city];
+    int count = 0;
+    if (caravan_there(g, unit, city)) return true;
     // Any house will do, and the middle of a town at peace is closed.
     for (int y = c->low.y; y <= c->high.y; y++) for (int x = c->low.x; x <= c->high.x; x++) if (houses_of(g, city, x, y)) goals[count++] = (Point){x, y};
     path_for(g, unit, goals, count, TRIP_LIMIT, field);
-    if (field[u->at.y][u->at.x] == PATH_FAR) { u->order = ORDER_NONE; return; }
-    while (u->moves && unit_walk(g, unit, field)) {
-        if (caravan_there(g, unit, city)) { arrive(g, unit, city, amount); return; }
+    if (field[u->at.y][u->at.x] == PATH_FAR) { u->order = ORDER_NONE; return false; }
+    while (u->moves && unit_walk(g, unit, field)) if (caravan_there(g, unit, city)) return true;
+    return false;
+}
+
+void caravan_go(Game *g, int unit)
+{
+    Unit *u = &g->units[unit];
+    if (u->order == ORDER_HOME) {
+        if (!caravan_repeats(g, unit)) { u->order = ORDER_NONE; return; }
+        if (!walk_to(g, unit, u->home - 1) || !u->moves || (g->turn + u->home) % TRIP_EVERY) return;
+        u->order = ORDER_TRADE;
     }
+    int city = g->tiles[u->goal.y][u->goal.x].city;
+    int amount = city >= g->city_count ? 0 : u->order == ORDER_SUPPLY ? caravan_help(g, unit, city) : caravan_gold(g, unit, city);
+    if (!amount) { u->order = ORDER_NONE; return; }         // a war, or the wonder is finished: ask again
+    bool sails = u->moves && u->order == ORDER_TRADE && caravan_sails(g, u->owner, u->at, city);
+    if (sails || walk_to(g, unit, city)) arrive(g, unit, city, amount);
 }
 
 void caravan_send(Game *g, int unit, int city, bool help)

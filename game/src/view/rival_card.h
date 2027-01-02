@@ -2,7 +2,7 @@
 #ifndef RIVAL_CARD_H
 #define RIVAL_CARD_H
 
-#include "../rules/types.h"
+#include "../rules/pacts.h"
 
 typedef enum { TIES_UNMET, TIES_GONE, TIES_TREATY, TIES_PEACE, TIES_WAR, TIES_ANGRY, TIES_ALLY } Ties;
 
@@ -22,6 +22,7 @@ void rival_card(const Game *g, int player, RivalCard *out);
 bool memory_words(const Game *g, int player, char *out, int size);     // what they remember of the one at the controller; false if nothing
 const char *cause_words(int cause);                 // why they go to war with you, a WarCause
 bool ship_words(const Game *g, int player, char *out, int size);       // false with no launch site
+void trade_words(Trade t, char *out, int size);                        // from the side of the one who gives
 bool league_words(const Game *g, int player, char *out, int size);     // false with no office
 const char *hope_words(const Game *g, int player);     // what a rival seems to be after, or NULL
 int  rival_wars(const Game *g, int player);         // how many they have with others than you

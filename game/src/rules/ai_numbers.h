@@ -125,6 +125,10 @@
 #define EASY_AT 4
 #define SEA_READY 90
 #define KEEP_UP_FROM 95             // percent of the neighbor's strength
+#define WARN_WISH 40                // for a war, before it says that it will not let someone win
+#define TRADE_PEACE_WISH 15         // less for a war with someone it trades with
+#define BETRAY_WISH 15              // and with someone who trusts it, for what the others would say
+#define TRADE_KEEPS 40              // gold that it has before it pays for goods
 #define STOP_READY 60               // percent of the builder's strength that is enough
 #define STRONG_ENOUGH 25            // percent stronger than usual, to attack someone who said no
 #define ASK_WISH 45                 // it takes less than a war does

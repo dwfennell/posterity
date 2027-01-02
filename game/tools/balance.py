@@ -17,7 +17,7 @@ for path in files:
         by_world[world][way] += int(n)
     for people, share in re.findall(r"(\w+) (\d+)%", re.search(r"^wins:(.*)", text, re.M)[1]):
         peoples[people].append(int(share))
-    for n, what in re.findall(r"([\d.]+) (wars|peaces|fights|captures|turned on a friend|turns near winning|ganged up on|left alone)", re.search(r"^each game:(.*)", text, re.M)[1]):
+    for n, what in re.findall(r"([\d.]+) (wars|peaces|fights|captures|turned on a friend|turns near winning|ganged up on|left alone|swaps|open borders|warnings)", re.search(r"^each game:(.*)", text, re.M)[1]):
         each[what].append(float(n))
 
 mean = lambda values: sum(values) / len(values)

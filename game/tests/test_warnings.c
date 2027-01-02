@@ -239,6 +239,7 @@ static void a_win_that_is_near_matters_more_than_land(void)
     ready_for_standings(30, 5, 10);
     g.players[1].techs = g.players[1].late_techs = ~0u;
     for (int i = 0; i < LEAGUE_LEAST; i++) league_welcome(&g, 1, settle_at(0, 4 + i % 5 * 8, 14 + i / 5 * 8));
+    for (int i = 0; i < g.city_count; i++) league_welcome(&g, 1, i);       // with everybody
     CHECK(league_leads(&g, 1));
     menu_standings(&m, &g);
     CHECK_MSG(strstr(m.info[0], "Ashfolk will win in") && strstr(m.lines[2].text, "wins in"), "%s / %s", m.info[0], m.lines[2].text);

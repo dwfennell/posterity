@@ -43,7 +43,9 @@ SummerCart64.
   there is culture, who each do one great thing: study, build or trade.
 - **Caravans** that trade for gold, more the further they go and half as much again in other
   peoples' cities while there is peace, by sea too once you know Navigation. The first one to a
-  foreign city opens a trade office there. Or they add 40 production to a wonder one of your cities is building.
+  foreign city opens a trade office there. They can repeat their trips by themselves. Or they add 40 production to a wonder one of your cities is building.
+- **Agreements.** Trade a resource you have twice for one you lack, or open your borders to each other. Attack someone who
+  trusted you and everybody likes you less. Rivals warn you before they go to war to stop you from winning.
 - **Villages with gifts, and raider camps** that send trouble until someone clears them.
 - **A technology tree** that shows what each idea gives you and where it leads, with a prize
   for the first people to learn some of them.
@@ -80,7 +82,7 @@ There are five ways to win:
 | Dominion | Hold enough of all the land: 62% of one land, 59% of islands and 61% of continents, or 50%, 47% and 47% when they are large. Keep it for 5 more turns |
 | Conquest | Hold every people's first city, your own included |
 | Space race | Build a launch site and the three parts of a ship, then hold that city for the 10 turns it travels, while everyone comes to stop you. Bombs on it can delay it by 5 turns |
-| Trade League | Learn Economics and keep trade offices open in 55% of all foreign cities for 12 turns. Caravans open them, and war shuts them |
+| Trade League | Learn Economics and keep trade offices open in 55% of all foreign cities, and with every other people, for 12 turns. Caravans open them, and war shuts them |
 | Score | Have the best one at turn 200 |
 
 | | |

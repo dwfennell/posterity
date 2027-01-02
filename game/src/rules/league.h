@@ -10,6 +10,8 @@ bool league_office(const Game *g, int player, int city);        // theirs is the
 bool league_open(const Game *g, int player, int city);          // and they are at peace
 int  league_offices(const Game *g, int player);                 // open ones
 int  league_needed(const Game *g, int player);
+bool league_lacks(const Game *g, int player, int people);       // no open office with them, and it takes one with everybody
+int  league_missing(const Game *g, int player);                 // the first such people, or NOBODY
 bool league_leads(const Game *g, int player);                   // has enough of them to win, and Economics
 bool league_near(const Game *g, int player);                   // has led long enough to worry the others, even if a war has shut some offices since
 int  league_turns(const Game *g, int player);                   // still to go, once it leads

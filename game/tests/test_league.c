@@ -87,6 +87,22 @@ static void a_share_of_all_foreign_cities(void)
     CHECK(league_needed(&g, 0) == LEAGUE_LEAST);                    // not for the last few cities of a beaten rival
 }
 
+// One people without an office is enough to keep the lead away.
+static void every_people_has_to_be_in(void)
+{
+    ready();
+    g.player_count = 3;
+    g.players[2] = g.players[1];
+    g.players[0].relation[2] = g.players[2].relation[0] = PEACE;
+    int third = settle_at(2, 40, 40);
+    offices(league_needed(&g, 0));
+    CHECK(!league_leads(&g, 0) && league_missing(&g, 0) == 2);
+    league_welcome(&g, 0, third);
+    CHECK(league_leads(&g, 0) && league_missing(&g, 0) == NOBODY);
+    g.players[0].relation[2] = g.players[2].relation[0] = WAR;       // that shuts it
+    CHECK(!league_leads(&g, 0) && league_offices(&g, 0) >= league_needed(&g, 0));
+}
+
 static void keeping_them_long_enough_wins(void)
 {
     ready();
@@ -254,7 +270,7 @@ static void saves_keep_offices(void)
 
 int main(void)
 {
-    RUN(the_first_caravan_opens_an_office); RUN(offices_pay_both_sides_in_peace); RUN(two_caravans_are_not_promised_one_office); RUN(a_share_of_all_foreign_cities); RUN(keeping_them_long_enough_wins);
+    RUN(the_first_caravan_opens_an_office); RUN(offices_pay_both_sides_in_peace); RUN(two_caravans_are_not_promised_one_office); RUN(a_share_of_all_foreign_cities); RUN(every_people_has_to_be_in); RUN(keeping_them_long_enough_wins);
     RUN(others_act_before_it_is_too_late); RUN(a_lead_fades_while_a_war_shuts_offices); RUN(a_lead_stays_in_peace); RUN(it_takes_economics); RUN(whoever_takes_a_city_shuts_its_offices); RUN(caravans_sail_between_ports); RUN(everyone_can_see_it_coming); RUN(saves_keep_offices);
     return FINISH();
 }

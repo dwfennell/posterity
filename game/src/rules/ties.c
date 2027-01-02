@@ -4,11 +4,13 @@
 #include "ai.h"
 #include "players.h"
 #include "league.h"
+#include "pacts.h"
 #include "rules.h"
 #include "space.h"
 
 #define MOST 8
 #define SAME_ENEMY 2
+#define TRADE_BOND 1                // while they trade
 #define NEAR_ARMY 2
 #define FADE_TURNS 10               // deeds are forgotten one step at a time
 
@@ -91,6 +93,7 @@ int ties_bond(const Game *g, int player, int about)
 {
     int f = liking(g, player, about) + warmth(g, player, about);
     if (same_enemy(g, player, about)) f += SAME_ENEMY;
+    if (pact_trading(g, player, about)) f += TRADE_BOND;
     if (uneasy(g, player, about)) f -= NEAR_ARMY;
     return f > MOST ? MOST : f < -MOST ? -MOST : f;
 }
@@ -112,7 +115,7 @@ bool ties_welcome(const Game *g, int host, int guest)
     if (ties_allied(g, host, guest)) return true;
     if (g->players[host].human && g->players[guest].human) return false;
     int player = g->players[host].human ? guest : host, about = host + guest - player;      // only rivals have feelings
-    return liking(g, player, about) + warmth(g, player, about) + (same_enemy(g, player, about) ? SAME_ENEMY : 0) >= FRIENDLY_FROM;
+    return liking(g, player, about) + warmth(g, player, about) + (same_enemy(g, player, about) ? SAME_ENEMY : 0) + (pact_trading(g, player, about) ? TRADE_BOND : 0) >= FRIENDLY_FROM;
 }
 
 Mood ties_mood(const Game *g, int player, int about)
@@ -131,10 +134,25 @@ const char *ties_reason(const Game *g, int player, int about)
     if (ties_feeling(g, player, about) < COOL_BELOW) return "They distrust you.";
     if (same_enemy(g, player, about)) return "You share an enemy.";
     if (deeds > 0 && deeds >= taste) return "They are grateful.";
+    if (pact_trading(g, player, about)) return "They trade with you.";
     return taste > 0 ? "They like your ways." : "No strong feelings.";
 }
 
 void ties_warm(Game *g, int player, int about, int by) { set_warmth(g, player, about, warmth(g, player, about) + by); }
+
+// Did they trust `by` up to now? Whoever is about to win cannot count on that.
+bool ties_betrays(const Game *g, int by, int whom)
+{
+    if (ties_feared(g, whom)) return false;
+    return pact_trading(g, by, whom) || pact_lets_in(g, by, whom) || (!g->players[whom].human && ties_bond(g, whom, by) >= FRIENDLY_FROM);
+}
+
+// The others hear of it, unless they fight that one themselves.
+void ties_betrayed(Game *g, int by, int whom)
+{
+    for (int o = 0; o < g->player_count; o++)
+        if (o != by && o != whom && g->players[o].alive && g->players[o].relation[by] != UNMET && !at_war(g, o, whom)) ties_warm(g, o, by, -BETRAYAL_GRUDGE);
+}
 
 Deed ties_deed(const Game *g, int player, int about) { return about < MAX_PLAYERS ? g->players[player].deed[about].what : DEED_NONE; }
 int  ties_deed_turn(const Game *g, int player, int about) { return g->players[player].deed[about].when * DEED_TURNS; }
@@ -221,6 +239,7 @@ void ties_ally_make(Game *g, int a, int b)
 void ties_ally_end(Game *g, int by, int with)
 {
     if (!ties_allied(g, by, with)) return;
+    if (!ties_feared(g, with)) ties_betrayed(g, by, with);
     set_allied(g, by, with, false);
     g->players[by].since[with] = g->players[with].since[by] = 0;
     ties_warm(g, with, by, -LEFT_GRUDGE);

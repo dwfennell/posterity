@@ -31,11 +31,11 @@ int  menu_value(const Menu *m);                     // of the chosen line, or -1
 
 typedef enum {
     DO_FOUND, DO_IMPROVE, DO_ROAD, DO_AUTO, DO_FORTIFY, DO_SKIP, DO_HEAL, DO_UPGRADE, DO_UPGRADE_ALSO, DO_DISBAND, DO_FORT,
-    DO_WAKE, DO_POST, DO_HELP, DO_STUDY, DO_BUILD, DO_RAIL, DO_JOIN, DO_TRADE, DO_TRIP,        // and up: a caravan's trips
+    DO_WAKE, DO_POST, DO_HELP, DO_STUDY, DO_BUILD, DO_RAIL, DO_JOIN, DO_TRADE, DO_REPEAT, DO_TRIP,        // and up: a caravan's trips
     DO_ATTACK = 32,        // and up: 32 + the place around the unit, 5x5
     DO_CARGO = 100                  // and up: 100 + the unit aboard
 } UnitAction;
-typedef enum { TALK_PEACE, TALK_WAR, TALK_GIFT, TALK_ALLY, TALK_LEAVE, TALK_JOIN } TalkAction;          // TALK_JOIN and up: + whom to fight
+typedef enum { TALK_PEACE, TALK_WAR, TALK_GIFT, TALK_ALLY, TALK_LEAVE, TALK_TRADE, TALK_TRADE_END, TALK_BORDERS, TALK_BORDERS_END, TALK_JOIN } TalkAction;          // TALK_JOIN and up: + whom to fight
 typedef enum { GAME_RESEARCH, GAME_FOCUS, GAME_GOVERNMENT, GAME_NEXT, GAME_WORK, GAME_MUSIC, GAME_SOUNDS, GAME_HINTS, GAME_TITLE } GameAction;
 
 void menu_orders(Menu *m, const Game *g, int unit);

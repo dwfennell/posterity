@@ -48,7 +48,7 @@ static void hear(Event e)
 static void news_fits(void)
 {
     for (int rival = 0; rival < PEOPLES; rival++)
-        for (int kind = 0; kind <= EVENT_NUKE; kind++)
+        for (int kind = 0; kind < EVENTS; kind++)
             for (int side = 0; side < 3; side++) {
                 int who = side == 0 ? 0 : 1, other = side == 0 ? 1 : side == 1 ? 0 : 2;
                 bool unit = kind == EVENT_FIGHT || kind == EVENT_SHOT || kind == EVENT_SEIZED || kind == EVENT_RANK || kind == EVENT_SHOT_DOWN || kind == EVENT_SHUT_OUT || kind == EVENT_BROKE;

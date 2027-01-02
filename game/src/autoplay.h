@@ -3,6 +3,7 @@
 #ifndef AUTOPLAY_H
 #define AUTOPLAY_H
 
+#include "rules/pacts.h"
 #include "rules/rules.h"
 #include <libdragon.h>
 #include "rules/city.h"
@@ -40,7 +41,7 @@
 #define AUTO_SIZE 0
 #endif
 
-typedef enum { SIGHT_NONE, SIGHT_VILLAGE, SIGHT_CAMP, SIGHT_RAIDER, SIGHT_GOOD, SIGHT_LATE_GOOD, SIGHT_ROAD, SIGHT_POST, SIGHT_TIES, SIGHT_CROWD, SIGHT_FORT, SIGHT_LAWS, SIGHT_GALLEON, SIGHT_IRONCLAD, SIGHT_WONDER, SIGHT_GREAT, SIGHT_CARAVAN, SIGHT_HOME, SIGHT_RAIL, SIGHT_SQUAD, SIGHT_AIR, SIGHT_NUKE, SIGHT_FLEET, SIGHT_SHIP, SIGHT_LAUNCH, SIGHT_LEAGUE, SIGHT_STANDINGS, SIGHT_ENDING } Sight;
+typedef enum { SIGHT_NONE, SIGHT_VILLAGE, SIGHT_CAMP, SIGHT_RAIDER, SIGHT_GOOD, SIGHT_LATE_GOOD, SIGHT_ROAD, SIGHT_POST, SIGHT_TIES, SIGHT_CROWD, SIGHT_FORT, SIGHT_LAWS, SIGHT_GALLEON, SIGHT_IRONCLAD, SIGHT_WONDER, SIGHT_GREAT, SIGHT_CARAVAN, SIGHT_HOME, SIGHT_RAIL, SIGHT_SQUAD, SIGHT_AIR, SIGHT_NUKE, SIGHT_FLEET, SIGHT_SHIP, SIGHT_LAUNCH, SIGHT_LEAGUE, SIGHT_STANDINGS, SIGHT_DEALS, SIGHT_ENDING } Sight;
 
 typedef struct {
     float at;               // seconds since power-on, or with SIGHTS since the last step
@@ -128,6 +129,7 @@ static const AutoStep AUTO_STEPS[] = {
     {0.5f, "menu", .l = true}, {0.4f, "still"}, RIGHT, {0.4f, "still"}, RIGHT, {0.4f, "still"}, RIGHT, {0.6f, "league-rivals", .shot = true},
     {0.4f, "still"}, RIGHT, {0.4f, "still"}, RIGHT, {0.4f, "government", .a = true}, DOWN, DOWN, DOWN, DOWN, {0.6f, "government-democracy", .shot = true},
     {0.5f, "back", .b = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true},
+    {0.5f, "deals", .find = SIGHT_DEALS}, {0.8f, "deals", .shot = true}, {0.4f, "trade", .a = true}, {0.8f, "deals-answer", .shot = true}, {0.4f, "go-on", .a = true}, {0.4f, "still"}, {0.5f, "back", .find = SIGHT_DEALS}, {0.8f, "deals-after", .shot = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true}, {0.5f, "back", .b = true}, {0.8f, "deals-letter", .shot = true}, {0.5f, "yes", .a = true}, {0.6f, "still"},
     {0.5f, "ending", .find = SIGHT_ENDING}, {0.8f, "ending", .shot = true}, {0.5f, "over", .z = true}, {0.4f, "still"}, DOWN, {0.6f, "history-science", .shot = true}, {0.4f, "still"}, DOWN, {0.6f, "history-soldiers", .shot = true}, {0.5f, "done"},
 #else
     REST(1, SIGHT_VILLAGE, "early"), LOOK(SIGHT_VILLAGE, "village"), PLAY,
@@ -507,6 +509,21 @@ static void autoplay_look(Game *g, Player *p)
         player_news(p, g);
         p->asked = 0, p->plan = (Plan){0}, p->screen = SCREEN_MAP, p->moving_on = 0, p->selected = unit;
         if (unit >= 0) g->units[unit].home = 1 + home, g->units[unit].moves = 2, focus_set(&p->focus, g->units[unit].at);
+        auto_find = 0;
+        return;
+    }
+    if (auto_find == SIGHT_DEALS) {                  // at peace with two rivals: one to talk to, and one that wants a trade
+        for (int o = 1; o < 3; o++) {
+            g->players[0].relation[o] = g->players[o].relation[0] = PEACE;
+            g->players[o].techs |= 1u << BORDER_TECH;
+            g->players[o].goods |= 1 << GOOD_IRON, g->deals[o].spare |= 1 << GOOD_IRON;
+            while (ties_feeling(g, o, 0) < 1) ties_warm(g, o, 0, 1);
+        }
+        g->players[0].goods = g->deals[0].spare = 1 << GOOD_HORSES;
+        g->players[1].goods = g->deals[1].spare = 1 << GOOD_IRON;
+        g->deals[0].with[2] = g->deals[2].with[0] = (Pact){0};
+        if (pact_trading(g, 0, 1)) pact_ask(g, 2, 0, ASK_BORDERS);
+        p->selected = -1, p->talk = 1, p->menu = (Menu){0}, p->screen = SCREEN_TALK;
         auto_find = 0;
         return;
     }

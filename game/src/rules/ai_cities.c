@@ -379,6 +379,7 @@ static int caravan_worth(const Game *g, int city)
         if (pays > gold) gold = pays;
     }
     if (league && new_offices > others && league_offices(g, ai.player) + others < league_needed(g, ai.player) + 1 + league_needed(g, ai.player) / 4) return OFFICE_SCORE + (habit(g, ai.player, MERCHANT) ? 15 : 0) + (aims(g, ai.player, WAY_LEAGUE) ? 15 : 0);
+    if (league && new_offices > others && league_missing(g, ai.player) != NOBODY) return OFFICE_SCORE;
     return others > player_cities(g, ai.player) / (habit(g, ai.player, MERCHANT) ? 2 : 4) ? 0 : gold * CARAVAN_TRADE / 10 + (habit(g, ai.player, MERCHANT) ? 15 : 0);
 }
 

@@ -29,6 +29,7 @@ int main(int argc, char **argv)
     static int stood[WONDERS], theirs[WONDERS];
     static long made[256], shots, fights, won, captures, wars, peaces, broke, dead, won_by[UNIT_TYPES], fought_by[UNIT_TYPES];
     static int8_t bond[MAX_PLAYERS][MAX_PLAYERS];
+    long deals = 0, borders = 0, warned = 0;
     long turned = 0, feared = 0, ganged = 0, alone = 0;       // wars on a friend; turns of someone close to winning, how many of them with everybody against them, or nobody
     static int forts[20000], castles[20000];
     int big = 0, tech_turn[TECHS] = {0}, learned[TECHS] = {0};
@@ -59,6 +60,7 @@ int main(int argc, char **argv)
                 wars += e->kind == EVENT_WAR;
                 turned += e->kind == EVENT_WAR && !e->extra && bond[e->who][e->other] >= FRIENDLY_FROM;
                 peaces += e->kind == EVENT_PEACE;
+                deals += e->kind == EVENT_TRADE, borders += e->kind == EVENT_BORDERS, warned += e->kind == EVENT_WARNED;
                 broke += e->kind == EVENT_BROKE;
                 dead += e->kind == EVENT_DESTROYED;
                 changes += e->kind == EVENT_GOVERNMENT;
@@ -105,7 +107,7 @@ int main(int argc, char **argv)
     for (int c = 0; c < 4; c++)
         printf("turn %3d: %d cities, %d people, %d techs each   leader holds %d%%\n", c * 50 + 50, middle(cities[c], count[c]), middle(people[c], count[c]), middle(tech[c], count[c]), middle(share[c], games));
     printf("large cities at turn 150: median %d tiles\n", middle(biggest, big));
-    printf("each game: %.1f wars  %.1f peaces  %.1f fights (%.0f%% won)  %.1f shots  %.1f captures  %.1f destroyed  %.1f broke  %.2f turned on a friend  %.1f turns near winning  %.1f ganged up on  %.1f left alone\nwins:", (double)wars / games, (double)peaces / games, (double)fights / games, fights ? 100.0 * won / fights : 0, (double)shots / games, (double)captures / games, (double)dead / games, (double)broke / games, (double)turned / games, (double)feared / games, (double)ganged / games, (double)alone / games);
+    printf("each game: %.1f wars  %.1f peaces  %.1f fights (%.0f%% won)  %.1f shots  %.1f captures  %.1f destroyed  %.1f broke  %.2f turned on a friend  %.1f turns near winning  %.1f ganged up on  %.1f left alone  %.1f swaps  %.1f open borders  %.1f warnings\nwins:", (double)wars / games, (double)peaces / games, (double)fights / games, fights ? 100.0 * won / fights : 0, (double)shots / games, (double)captures / games, (double)dead / games, (double)broke / games, (double)turned / games, (double)feared / games, (double)ganged / games, (double)alone / games, (double)deals / games, (double)borders / games, (double)warned / games);
     for (int i = 0; i < PEOPLES; i++) printf("  %s %.0f%%", PEOPLE[i].name, played[i] ? 100.0 * wins[i] / played[i] : 0);
     printf("\nseats:");
     for (int p = 0; p < players; p++) printf(" %d", seat[p]);

@@ -25,9 +25,22 @@ int league_needed(const Game *g, int player)
     return need > LEAGUE_LEAST ? need : LEAGUE_LEAST;
 }
 
+bool league_lacks(const Game *g, int player, int people)
+{
+    if (people == player || !g->players[people].alive) return false;
+    for (int i = 0; i < g->city_count; i++) if (g->cities[i].owner == people && league_open(g, player, i)) return false;
+    return true;
+}
+
+int league_missing(const Game *g, int player)
+{
+    for (int o = 0; o < g->player_count; o++) if (league_lacks(g, player, o)) return o;
+    return NOBODY;
+}
+
 bool league_leads(const Game *g, int player)
 {
-    return g->players[player].alive && tech_known(g, player, LEAGUE_TECH) && league_offices(g, player) >= league_needed(g, player);
+    return g->players[player].alive && tech_known(g, player, LEAGUE_TECH) && league_offices(g, player) >= league_needed(g, player) && league_missing(g, player) == NOBODY;
 }
 
 #define NEAR_OFFICES 60             // percent of the offices it needs, open or shut

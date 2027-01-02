@@ -49,12 +49,24 @@ bool ship_words(const Game *g, int player, char *out, int size)
     return true;
 }
 
+void trade_words(Trade t, char *out, int size)
+{
+    if (t.gives && t.gets) say_words(out, size, "your %s for %s", good_name(t.gives), good_name(t.gets));
+    else if (t.gets) say_words(out, size, "%s, %d gold a turn", good_name(t.gets), TRADE_GOLD);
+    else if (t.gives) say_words(out, size, "your %s, +%d a turn", good_name(t.gives), TRADE_GOLD);
+    else say_words(out, size, "nothing to spare");
+}
+
 bool league_words(const Game *g, int player, char *out, int size)
 {
     int offices = league_offices(g, player), turns = league_turns(g, player);
     if (!offices) return false;
     if (league_leads(g, player)) say_words(out, size, "%d offices, wins in %d turn%s", offices, turns, turns == 1 ? "" : "s");
-    else if (offices >= league_needed(g, player)) say_words(out, size, "%d offices, needs %s", offices, TECHNOLOGIES[LEAGUE_TECH].name);
+    else if (offices >= league_needed(g, player)) {
+        int missing = league_missing(g, player);
+        if (missing != NOBODY && tech_known(g, player, LEAGUE_TECH)) say_words(out, size, "%d offices, none with %s", offices, player_name(g, missing));
+        else say_words(out, size, "%d offices, needs %s", offices, TECHNOLOGIES[LEAGUE_TECH].name);
+    }
     else say_words(out, size, "%d of %d offices", offices, league_needed(g, player));
     return true;
 }

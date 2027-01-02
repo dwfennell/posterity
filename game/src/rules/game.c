@@ -9,6 +9,7 @@
 #include "great.h"
 #include "history.h"
 #include "map.h"
+#include "pacts.h"
 #include "players.h"
 #include "roads.h"
 #include "rules.h"
@@ -164,7 +165,7 @@ static bool run_order(Game *g, TurnWork *w)
     while (w->index < g->unit_count) {
         int i = w->index++;
         const Unit *u = &g->units[i];
-        if (!u->active || !g->players[u->owner].human || (u->order != ORDER_GOTO && u->order != ORDER_AUTO && !(u->automatic && unit_is_digging(u->order)) && u->order != ORDER_ROUTE && u->order != ORDER_TRADE && u->order != ORDER_SUPPLY)) continue;
+        if (!u->active || !g->players[u->owner].human || (u->order != ORDER_GOTO && u->order != ORDER_AUTO && !(u->automatic && unit_is_digging(u->order)) && u->order != ORDER_ROUTE && u->order != ORDER_TRADE && u->order != ORDER_SUPPLY && u->order != ORDER_HOME)) continue;
         if (u->order == ORDER_GOTO) unit_keep_going(g, i);
         else if (u->order == ORDER_ROUTE) unit_route(g, i);
         else if (u->type == U_WORKER) ai_worker(g, i);
@@ -277,6 +278,7 @@ bool turn_step(Game *g, TurnWork *w)
         if (!w->ready) { units_see(g); w->ready = true; return true; }
         players_count_land(g);
         players_check_alive(g);
+        pacts_take_turn(g);
         dominion_take_turn(g);
         players_check_win(g);
         new_round(g);

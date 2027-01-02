@@ -133,7 +133,7 @@ static void rivals_drop_a_quarrel_to_stop_a_ship(void)
         g.players[1].since[2] = g.players[2].since[1] = 12;
         g.players[0].techs |= 1u << K_INDUSTRY;
         if (building) city_add(&g.cities[0], B_LAUNCH);
-        for (int i = 0; i < 3; i++) game_end_turn(&g);
+        for (int i = 0; i < 3 + WARN_TURNS; i++) game_end_turn(&g);
         CHECK_MSG((at_war(&g, 1, 0) || at_war(&g, 2, 0)) == building, "building %d", building);
     }
 }
@@ -300,7 +300,7 @@ static void friends_never_attack(void)
         g.players[0].techs |= 1u << K_INDUSTRY;
         ties_warm(&g, 2, 0, 15);
         CHECK((ties_feeling(&g, 1, 0) >= FRIENDLY_FROM) == friendly);
-        for (int i = 0; i < 3; i++) game_end_turn(&g);
+        for (int i = 0; i < 3 + WARN_TURNS; i++) game_end_turn(&g);
         CHECK_MSG(at_war(&g, 1, 0) == !friendly, "friendly %d", friendly);
     }
 }
@@ -381,6 +381,7 @@ static void a_league_leader_is_not_asked_for_gold(void)
             g.players[0].league = LEAGUE_NEAR;
             for (int i = 0; i < g.city_count; i++) if (g.cities[i].owner == 1) league_welcome(&g, 0, i);
             CHECK(league_near(&g, 0));
+            g.deals[1].with[0].warned = 1;                  // and has been told
         }
         units_see(&g);
         for (ai_start(&g, 1); ai_step(&g);) {}
