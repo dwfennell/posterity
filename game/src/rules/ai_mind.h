@@ -6,7 +6,8 @@
 #define MIND_FACTS 72               // what it looks at
 #define MIND_CELLS 32               // in between
 // What it has a say in: one for each building and each unit, and for all wonders, the parts of a ship, and making gold.
-enum { MIND_UNITS = BUILDING_TYPES, MIND_WONDER = MIND_UNITS + UNIT_TYPES, MIND_PART, MIND_WEALTH, MIND_KINDS };
+// What came after it learned goes last, and it says nothing about it. Move all in before it is trained again.
+enum { MIND_UNITS = B_LIGHTHOUSE, MIND_WONDER = MIND_UNITS + UNIT_TYPES, MIND_PART, MIND_WEALTH, MIND_TAUGHT, MIND_LATE = MIND_TAUGHT, MIND_KINDS = MIND_LATE + BUILDING_TYPES - MIND_UNITS };
 
 typedef struct { int workers, settlers, soldiers, shooters, boats, warships, caravans, planes; } MindStock;
 

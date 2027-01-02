@@ -23,7 +23,7 @@
 #define MAX_ROWS 40                                 // on screen
 #define MAX_CELLS (MAX_ROWS * 13)
 // The most there can be: ground, shore or river, road and its way over a corner, border, fog, mark, good and object on every tile, and every unit.
-#define MAX_DRAWS (MAX_CELLS * 9 + MAX_UNITS + 48)
+#define MAX_DRAWS (MAX_CELLS * 9 + MAX_UNITS * 2 + 48)
 #define VARIANTS 4
 
 enum {
@@ -51,7 +51,8 @@ enum {
     SPR_CAMP = SPR_BUILDING + AGES * MAX_PLAYERS * 12, SPR_VILLAGE,
     SPR_UNIT,                                       // each type x 5: raiders have a color too, in front of buildings
     SPR_OWN = SPR_UNIT + UNIT_TYPES * SEATS,        // the kind each people makes in its own way, in 4 colors
-    SPR_SMOKE = SPR_OWN + PEOPLES * MAX_PLAYERS,    // 4 steps
+    SPR_RAFT = SPR_OWN + PEOPLES * MAX_PLAYERS,     // around whoever crosses the sea
+    SPR_SMOKE,                                      // 4 steps
     SPR_CLASH = SPR_SMOKE + 4,
     SPR_COUNT,
 };
@@ -128,7 +129,7 @@ void map_view_init(void)
     static const struct { uint16_t sprite; const char *name; } ONE[] = {
         {SPR_COAST, "coast"}, {SPR_FOREST_FLOOR, "forest"}, {SPR_HILL_FLOOR, "hills"}, {SPR_MOUNTAIN_FLOOR, "mountain"},
         {SPR_ROAD_ACROSS, "road_across"}, {SPR_ROAD_DOWN, "road_down"}, {SPR_RAIL_ACROSS, "rail_across"}, {SPR_RAIL_DOWN, "rail_down"}, {SPR_CURSOR, "cursor"}, {SPR_CURSOR_HOLDING, "cursor_holding"}, {SPR_MARK_WORKED, "mark_worked"}, {SPR_MARK_TO_DO, "mark_to_do"}, {SPR_SHADE, "shade0"}, {SPR_SHADE + 1, "shade1"}, {SPR_PLUS, "plus"}, {SPR_RISE, "rise"},
-        {SPR_SCAFFOLD, "scaffold"}, {SPR_RUINS, "ruins"}, {SPR_FARM, "farm"}, {SPR_FISHERY, "fishery"}, {SPR_POST, "post"}, {SPR_FORT, "fort"}, {SPR_CASTLE, "castle"}, {SPR_CAMP, "camp"}, {SPR_VILLAGE, "village"}, {SPR_CLASH, "clash"}};
+        {SPR_SCAFFOLD, "scaffold"}, {SPR_RUINS, "ruins"}, {SPR_FARM, "farm"}, {SPR_FISHERY, "fishery"}, {SPR_RAFT, "raft"}, {SPR_POST, "post"}, {SPR_FORT, "fort"}, {SPR_CASTLE, "castle"}, {SPR_CAMP, "camp"}, {SPR_VILLAGE, "village"}, {SPR_CLASH, "clash"}};
     static const struct { uint16_t sprite; uint8_t from, to; const char *name; } SET[] = {
         {SPR_OCEAN, 0, 4, "ocean"}, {SPR_GRASS, 0, 2, "grass"}, {SPR_PLAINS, 0, 2, "plains"}, {SPR_FIELD, 0, 2, "field"},
         {SPR_SHORE, 1, 16, "shore"}, {SPR_RIVER, 0, 16, "river"}, {SPR_ROAD, 0, 16, "road"}, {SPR_RAIL, 0, 16, "rail"}, {SPR_FOG_EDGE, 1, 16, "fog_edge"}, {SPR_WORKED, 1, 16, "worked"},
@@ -698,6 +699,7 @@ void map_view_draw(const MapPicture *p)
         for (int i = in_row[row]; i; i = standing[i - 1].next) {
             const Unit *u = &g->units[standing[i - 1].unit];
             add(unit_sprite(g, u->type, u->owner), standing[i - 1].x, standing[i - 1].y, false);
+            if (u->afloat) add(SPR_RAFT, standing[i - 1].x, standing[i - 1].y, false);
         }
         flush();
     }
@@ -719,6 +721,7 @@ void map_view_draw(const MapPicture *p)
     for (int i = 0; i < standing_count && p->selected >= 0; i++) {
         const Unit *u = &g->units[p->selected];
         if (standing[i].unit == p->selected) add(unit_sprite(g, u->type, u->owner), standing[i].x, standing[i].y, false);
+        if (standing[i].unit == p->selected && u->afloat) add(SPR_RAFT, standing[i].x, standing[i].y, false);
     }
     flush();
     for (int i = 0; i < chimney_count; i++)

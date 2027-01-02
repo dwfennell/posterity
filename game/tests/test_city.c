@@ -114,7 +114,7 @@ static void one_tile_per_citizen(void)
         if (!g.tiles[y][x].worked) continue;
         CHECK(!g.tiles[y][x].density && x >= 18 && x <= 23 && y >= 18 && y <= 23);
     }
-    terrain(0, 0, MAP_SIZE - 1, MAP_SIZE - 1, T_OCEAN);     // almost nowhere to work
+    terrain(0, 0, MAP_SIZE - 1, MAP_SIZE - 1, T_MOUNTAIN);  // almost nowhere to work
     terrain(20, 20, 21, 21, T_GRASS);
     city_assign_workers(&g);
     CHECK(count_worked(c) == 1 && g.tiles[21][21].worked);

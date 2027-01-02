@@ -204,33 +204,6 @@ static void whoever_takes_a_city_shuts_its_offices(void)
     CHECK(g.cities[foreign[0]].owner == 2 && !league_office(&g, 0, foreign[0]) && league_office(&g, 0, foreign[1]));
 }
 
-// From one port to any other that is known, once there are ships for it.
-static void caravans_sail_between_ports(void)
-{
-    ready();
-    for (int y = 0; y < MAP_SIZE; y++) for (int x = 10; x < 14; x++) g.tiles[y][x].terrain = T_OCEAN, g.tiles[y][x].sea = 1;
-    int across = settle_at(1, 14, 6), inland = settle_at(1, 30, 6), port = settle_at(0, 9, 40);
-    Trip trips[16];
-    int u = put(U_CARAVAN, 0, 9, 40);
-    g.units[u].home = 1 + port;
-    g.tiles[6][14].seen = 2;
-    bool there = false, dry = false;
-    int n = caravan_trips(&g, u, trips, 16);
-    for (int i = 0; i < n; i++) there |= trips[i].city == across, dry |= trips[i].city == inland;
-    CHECK(there && !dry);
-    CHECK_MSG(caravan_gold(&g, u, across) > 0, "%d", caravan_gold(&g, u, across));
-    caravan_send(&g, u, across, false);
-    for (int i = 0; i < 4 && g.units[u].active; i++) { units_refresh(&g); caravan_go(&g, u); }
-    CHECK(!g.units[u].active && league_office(&g, 0, across));
-    CHECK(g.tiles[6][14].seen & 1);                                 // sailors told of it, and now it is on the map
-    g.players[0].techs &= ~(1u << K_NAVIGATION);
-    u = put(U_CARAVAN, 0, 9, 40);
-    g.units[u].home = 1 + port;
-    n = caravan_trips(&g, u, trips, 16), there = false;
-    for (int i = 0; i < n; i++) there |= trips[i].city == across;
-    CHECK(!there);
-}
-
 static void everyone_can_see_it_coming(void)
 {
     static Player p;
@@ -271,6 +244,6 @@ static void saves_keep_offices(void)
 int main(void)
 {
     RUN(the_first_caravan_opens_an_office); RUN(offices_pay_both_sides_in_peace); RUN(two_caravans_are_not_promised_one_office); RUN(a_share_of_all_foreign_cities); RUN(every_people_has_to_be_in); RUN(keeping_them_long_enough_wins);
-    RUN(others_act_before_it_is_too_late); RUN(a_lead_fades_while_a_war_shuts_offices); RUN(a_lead_stays_in_peace); RUN(it_takes_economics); RUN(whoever_takes_a_city_shuts_its_offices); RUN(caravans_sail_between_ports); RUN(everyone_can_see_it_coming); RUN(saves_keep_offices);
+    RUN(others_act_before_it_is_too_late); RUN(a_lead_fades_while_a_war_shuts_offices); RUN(a_lead_stays_in_peace); RUN(it_takes_economics); RUN(whoever_takes_a_city_shuts_its_offices); RUN(everyone_can_see_it_coming); RUN(saves_keep_offices);
     return FINISH();
 }

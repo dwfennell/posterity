@@ -15,6 +15,7 @@ int      map_site_score(const Game *g, int x, int y);  // -1 if not a good city 
 void     map_mark_sea(Game *g);                     // which ocean boats can use
 void     map_place_goods(Game *g);
 void     map_place_late(Game *g);               // those that only later ideas show
+void     map_place_sea(Game *g);                // fish and pearls
 void     map_regions(const Game *g, bool walkable, uint8_t out[MAP_MAX][MAP_MAX]);   // numbers each piece of land from 1
 
 // Asked thousands of times a turn, so these are built into whoever asks.
@@ -24,6 +25,13 @@ static inline bool map_buildable(const Game *g, int x, int y)
     if (!map_inside(x, y)) return false;
     int terrain = g->tiles[y][x].terrain;
     return terrain != T_OCEAN && terrain != T_MOUNTAIN;
+}
+
+static inline bool map_shallow(const Game *g, int x, int y)          // water beside land, where people fish
+{
+#define LAND_(u, v) (map_inside(u, v) && g->tiles[v][u].terrain != T_OCEAN)
+    return map_inside(x, y) && g->tiles[y][x].terrain == T_OCEAN && (LAND_(x + 1, y) || LAND_(x - 1, y) || LAND_(x, y + 1) || LAND_(x, y - 1));
+#undef LAND_
 }
 
 #endif

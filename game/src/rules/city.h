@@ -8,6 +8,7 @@ typedef struct { int8_t food, production, trade; } Yield;
 typedef enum { LIMIT_NONE, LIMIT_CONTENT, LIMIT_WATER } CityLimit;
 
 Yield tile_yield(const Game *g, int player, const Tile *t);                // what a citizen working it brings in
+Yield city_yield(const Game *g, int city, const Tile *t);                  // the same, with what the city adds
 Yield improve_yield(const Game *g, int player, const Tile *t, bool post);  // what improving it adds, or a trading post there
 static inline bool land_takes_post(int terrain) { return terrain >= T_GRASS && terrain <= T_HILLS; }
 bool city_middle(const City *c, int x, int y);   // beside the center: kept for houses, not farms
@@ -28,6 +29,7 @@ int  city_room(const Game *g, const City *c);                  // and without an
 int  city_links_used(const City *c);                           // cities joined to it, as far as they count
 CityLimit city_limit(const Game *g, const City *c);            // what stops it growing now
 int  city_turns_to_grow(const Game *g, const City *c);         // 0: no room, -1: not enough food
+void city_hide_reach(Game *g);                  // who reaches open land follows from the houses: this leaves 0 where it does, and done again, puts it back
 void city_assign_workers(Game *g);              // every city; also refreshes their yields
 void workers_prepare(Game *g);                  // the same in parts: once, then each city
 unsigned workers_times(void);        // how often the land has been handed out, to know when it has been again
@@ -38,6 +40,7 @@ void city_shrink(Game *g, int city, bool ruins);            // the newest tile s
 void city_shrink_at(Game *g, int city, Point at, bool ruins);
 void change_add(Game *g, ChangeKind kind, Point at, int city);   // for showing the turn
 
+bool city_by_water(const Game *g, int city);         // has it any water to work?
 bool city_dock(const Game *g, int city, bool must_be_free, Point *out);     // a sea tile beside it
 int  city_item_cost(const Game *g, int city, int item);     // less with the right goods
 const char *item_name(const Game *g, int player, int item);     // as this player calls it

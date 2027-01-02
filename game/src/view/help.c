@@ -89,10 +89,11 @@ void help_page(HelpPage *p, const Game *g, int topic)
         say(p, "Gifts win friends, who never attack.");
         break;
     case HELP_SEA:
-        say(p, "Learn Sailing. Cities by the sea can then make galleys.");
-        say(p, "Walk units onto a galley to go aboard.");
-        say(p, "Point the galley at the shore, then A lands them.");
-        say(p, "Settlers can go too, and found cities on other land.");
+        say(p, "Cities fish beside land, more with Sailing and a Lighthouse.");
+        say(p, "Sailing gives you galleys.");
+        say(p, "Walk onto one to go aboard.");
+        say(p, "Point at the shore: A lands.");
+        say(p, "%s: caravans and workers cross by themselves.", TECHNOLOGIES[PORT_TECH].name);
         say(p, "Better boats: in their orders, beside your cities.");
         say(p, "Planes live in cities and on carriers. Point, then A.");
         break;

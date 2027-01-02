@@ -52,8 +52,8 @@ bool ship_words(const Game *g, int player, char *out, int size)
 void trade_words(Trade t, char *out, int size)
 {
     if (t.gives && t.gets) say_words(out, size, "your %s for %s", good_name(t.gives), good_name(t.gets));
-    else if (t.gets) say_words(out, size, "%s, %d gold a turn", good_name(t.gets), TRADE_GOLD);
-    else if (t.gives) say_words(out, size, "your %s, +%d a turn", good_name(t.gives), TRADE_GOLD);
+    else if (t.gets) say_words(out, size, "%s for %d gold a turn", good_name(t.gets), TRADE_GOLD);
+    else if (t.gives) say_words(out, size, "your %s for %d gold a turn", good_name(t.gives), TRADE_GOLD);
     else say_words(out, size, "nothing to spare");
 }
 

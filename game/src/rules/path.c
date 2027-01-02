@@ -42,6 +42,7 @@ bool path_rail(const Game *g, int player, int x, int y)
 #define UNKNOWN 0xFF                // not asked yet: most searches end long before they see the whole map
 static uint8_t enter[WIDE * WIDE];
 static int walker;                  // who is on the way
+static bool wading;                  // whether they cross the sea without a boat
 static bool boating;                // whether rivers are as good as roads to them
 static unsigned shut;                // whose land is closed to them, as bits
 static uint8_t street[MAX_CITIES];  // what it costs to enter each city's houses
@@ -71,6 +72,7 @@ static int look_up(const Game *g, bool sea, int n)
         if (holder < MAX_PLAYERS && shut >> holder & 1) return enter[n] = 0;
     }
     return enter[n] = sea ? t->sea * PATH_MOVE : t->density ? street[t->city]
+                    : t->sea ? wading * PATH_MOVE
                     : (t->road || (t->river && boating)) && COST[t->terrain] ? PATH_MOVE + FAST : COST[t->terrain] * PATH_MOVE;
 }
 
@@ -94,7 +96,7 @@ static struct {
     uint16_t head[BUCKETS];
 } search;
 
-static void begin(const Game *g, int player, bool sea, bool trade, const Point *goals, int goal_count, int limit, const Point *until)
+static void begin(const Game *g, int player, bool sea, bool trade, bool wades, const Point *goals, int goal_count, int limit, const Point *until)
 {
     search.g = g;
     search.sea = sea;
@@ -104,6 +106,7 @@ static void begin(const Game *g, int player, bool sea, bool trade, const Point *
     memset(moves, PATH_FAR, sizeof moves);
     memset(search.head, 0xFF, sizeof search.head);
     forget_costs(g, player, trade);
+    wading = wades;
     for (int i = 0; i < goal_count; i++) {
         int n = AT(goals[i].x, goals[i].y);
         if (moves[n] == 0) continue;
@@ -158,16 +161,16 @@ static bool carry_on(int tiles, int limit)
 
 static void read_out(PathField out) { for (int y = 0; y < map_size; y++) memcpy(out[y], &moves[AT(0, y)], MAP_MAX); }
 
-static void fill(const Game *g, int player, bool sea, bool trade, const Point *goals, int goal_count, int limit, const Point *until, PathField out)
+static void fill(const Game *g, int player, bool sea, bool trade, bool wades, const Point *goals, int goal_count, int limit, const Point *until, PathField out)
 {
-    begin(g, player, sea, trade, goals, goal_count, limit, until);
+    begin(g, player, sea, trade, wades, goals, goal_count, limit, until);
     carry_on(QUEUE * 3, search.limit);
     read_out(out);
 }
 
 void path_begin(const Game *g, int player, bool sea, const Point *goals, int goal_count, int limit)
 {
-    begin(g, player, sea, false, goals, goal_count, limit, NULL);
+    begin(g, player, sea, false, false, goals, goal_count, limit, NULL);
 }
 
 #define CROWDED 6                   // half moves: less than BUCKETS, and less than FAST
@@ -195,23 +198,24 @@ int path_away(Point at) { return moves[AT(at.x, at.y)]; }
 
 void path_field(const Game *g, int player, const Point *goals, int goal_count, int limit, PathField out)
 {
-    fill(g, player, false, false, goals, goal_count, limit, NULL, out);
+    fill(g, player, false, false, false, goals, goal_count, limit, NULL, out);
 }
 
 void path_trade(const Game *g, int player, const Point *goals, int goal_count, int limit, PathField out)
 {
-    fill(g, player, false, true, goals, goal_count, limit, NULL, out);
+    fill(g, player, false, true, tech_known(g, player, PORT_TECH), goals, goal_count, limit, NULL, out);
 }
 
 void path_sea(const Game *g, int player, const Point *goals, int goal_count, int limit, PathField out)
 {
-    fill(g, player, true, false, goals, goal_count, limit, NULL, out);
+    fill(g, player, true, false, false, goals, goal_count, limit, NULL, out);
 }
 
 void path_for(const Game *g, int unit, const Point *goals, int goal_count, int limit, PathField out)
 {
     const Unit *u = &g->units[unit];
-    fill(g, u->owner, unit_is_boat(u->type), u->type == U_CARAVAN, goals, goal_count, limit, &u->at, out);
+    // A worker that runs itself looks for work on its own land, so it stays there.
+    fill(g, u->owner, unit_is_boat(u->type), u->type == U_CARAVAN, unit_crosses(g, u) && (u->type == U_CARAVAN || u->afloat), goals, goal_count, limit, &u->at, out);
 }
 
 bool path_next(const Game *g, int unit, PathField field, Point *step)
@@ -252,6 +256,7 @@ void path_regions(const Game *g, int player, uint8_t out[MAP_MAX][MAP_MAX])
 {
     int count = 0, pieces = 0;
     forget_costs(g, player, false);
+    wading = false;
     memset(piece, 0, sizeof piece);
     for (int y = 0; y < map_size; y++)
         for (int x = 0; x < map_size; x++)

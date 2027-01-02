@@ -118,8 +118,9 @@ void tree_describe(TreeText *out, const Game *g, int tech)
         if (building_info(g, g->now, i)->tech == tech) SAY(out->lines[n++], "%s: %s", building_info(g, g->now, i)->name, building_info(g, g->now, i)->help);
     for (int i = 0; i < SHIP_PARTS && n < TREE_LINES - 1; i++) if (SHIP[i].tech == tech) SAY(out->lines[n++], "%s: %s", SHIP[i].name, SHIP[i].help);
     if (tech == LEAGUE_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Trade League: offices abroad can win");
-    if (tech == RIVER_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Rivers: as good as roads");
-    if (tech == PORT_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Caravans sail from port to port");
+    if (tech == RIVER_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Rivers like roads. Fish, pearls: +%d", FISHING_MORE);     // one line, as there is no room for two
+    _Static_assert(RIVER_TECH == FISHING_TECH, "one line tells of both");
+    if (tech == PORT_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Caravans and workers cross the sea");
     if (tech == RAIL_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Railroads: go %d times as far", RAIL_TIMES);
     if (tech == FORT_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Forts: from workers, +%d%% defense", FORT_PERCENT);
     if (tech == CASTLE_TECH && n < TREE_LINES - 1) SAY(out->lines[n++], "Castles, squads, closed borders");      // one line, as there is no room for two

@@ -362,7 +362,7 @@ bool ai_run_warship(Game *g, int unit)
     int count = 0;
     for (int i = 0; i < g->unit_count; i++) {
         const Unit *o = &g->units[i];
-        if (o->active && unit_is_boat(o->type) && at_war(g, ai.player, o->owner) && sees(g, o->at)) goals[count++] = o->at;
+        if (o->active && (unit_is_boat(o->type) || o->afloat) && at_war(g, ai.player, o->owner) && sees(g, o->at)) goals[count++] = o->at;
     }
     if (count) {
         path_for(g, unit, goals, count, 20, field);

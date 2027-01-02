@@ -8,7 +8,7 @@ bool mind_silent;
 
 int mind_kind(int item)
 {
-    if (ITEM_IS_BUILDING(item)) return BUILDING_OF(item);
+    if (ITEM_IS_BUILDING(item)) return BUILDING_OF(item) < MIND_UNITS ? BUILDING_OF(item) : MIND_LATE + BUILDING_OF(item) - MIND_UNITS;
     if (ITEM_IS_UNIT(item)) return MIND_UNITS + UNIT_OF(item);
     if (ITEM_IS_PART(item)) return MIND_PART;
     return item == ITEM_WEALTH ? MIND_WEALTH : MIND_WONDER;
@@ -21,7 +21,7 @@ void mind_facts(const Game *g, int city, const MindStock *have, uint8_t out[MIND
     const Player_State *p = &g->players[me];
     int n = 0, cities = 0, made = 0, built = 0, wars = 0, techs = 0, land = g->land ? g->land : 1, best = 0, met = 0;
     for (int i = 0; i < g->city_count; i++) if (g->cities[i].owner == me) cities++, made += g->cities[i].production;
-    for (int b = 0; b < BUILDING_TYPES; b++) built += city_has(c, b);
+    for (int b = 0; b < MIND_UNITS; b++) built += city_has(c, b);
     for (int t = 0; t < TECHS; t++) techs += tech_known(g, me, t);
     for (int o = 0; o < g->player_count; o++) {
         if (o == me || !g->players[o].alive || p->relation[o] == UNMET) continue;
@@ -51,7 +51,7 @@ void mind_facts(const Game *g, int city, const MindStock *have, uint8_t out[MIND
 }
 
 #ifdef LEARN                        // tools/learn.c brings numbers of its own
-extern float learn_in[MIND_CELLS][MIND_FACTS + 1], learn_out[MIND_KINDS][MIND_CELLS + 1];
+extern float learn_in[MIND_CELLS][MIND_FACTS + 1], learn_out[MIND_TAUGHT][MIND_CELLS + 1];
 void mind_wishes(const uint8_t facts[MIND_FACTS], float out[MIND_KINDS])
 {
     float cells[MIND_CELLS];
@@ -60,7 +60,8 @@ void mind_wishes(const uint8_t facts[MIND_FACTS], float out[MIND_KINDS])
         for (int f = 0; f < MIND_FACTS; f++) sum += learn_in[i][f] * (facts[f] / 64.f);
         cells[i] = sum > 0 ? sum : 0;
     }
-    for (int k = 0; k < MIND_KINDS; k++) {
+    for (int k = 0; k < MIND_KINDS; k++) out[k] = 0;
+    for (int k = 0; k < MIND_TAUGHT; k++) {
         out[k] = learn_out[k][MIND_CELLS];
         for (int i = 0; i < MIND_CELLS; i++) out[k] += learn_out[k][i] * cells[i];
         out[k] *= 10;
@@ -78,7 +79,8 @@ void mind_wishes(const uint8_t facts[MIND_FACTS], int out[MIND_KINDS])
         for (int f = 0; f < MIND_FACTS; f++) sum += MIND_IN[i][f] * facts[f];
         cells[i] = sum > 0 ? sum >> 8 : 0;
     }
-    for (int k = 0; k < MIND_KINDS; k++) {
+    for (int k = 0; k < MIND_KINDS; k++) out[k] = 0;
+    for (int k = 0; k < MIND_TAUGHT; k++) {
         int64_t sum = MIND_OUT[k][MIND_CELLS] * 256;
         for (int i = 0; i < MIND_CELLS; i++) sum += MIND_OUT[k][i] * cells[i];
         out[k] = sum * 10 >> 18;

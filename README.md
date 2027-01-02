@@ -16,7 +16,7 @@ SummerCart64.
 
 - **Cities that spread by themselves.** Houses leave rivers and farms free, wrap
   around hills and grow denser as people move in.
-- **32 kinds of unit, 19 buildings, 34 technologies.** Workers add farms, mines,
+- **33 kinds of unit, 20 buildings, 34 technologies.** Workers add farms, mines,
   lumber camps, fisheries or trading posts, and lay roads. Everyone goes twice as far
   along roads, and along rivers once they know Sailing. Cities joined by either trade with each other. With Steam they
   lay railroads, which carry their owner four times as far.
@@ -26,6 +26,8 @@ SummerCart64.
   From frigates on, warships shell towns and soldiers on the shore.
 - **The last age of war.** Stealth bombers fear only fighters, and delay a ship on its way to the stars. Modern armor
   takes over from tanks. A nuke ruins a city, and nobody forgives whoever drops it. Missile Shields stop half of them.
+- **The sea feeds people too.** Cities by the coast work the water beside land, with fish, pearls and a Lighthouse. Caravans and
+  workers cross it on rafts once you know Navigation, and enemy warships hunt them.
 - **Cities for the modern age.** Power plants run on coal or oil, hospitals help cities grow and heal
   soldiers, and stock exchanges and research labs crown what banks and universities began.
 - **Borders** you can see, around all the land your cities reach. Once a people knows Feudalism, its land is closed to all but friends, allies
@@ -42,7 +44,7 @@ SummerCart64.
   help only the city that built them, and three of them are about government. Gold can finish one. And **great people**, born where
   there is culture, who each do one great thing: study, build or trade.
 - **Caravans** that trade for gold, more the further they go and half as much again in other
-  peoples' cities while there is peace, by sea too once you know Navigation. The first one to a
+  peoples' cities while there is peace, crossing the sea by themselves once you know Navigation. The first one to a
   foreign city opens a trade office there. They can repeat their trips by themselves. Or they add 40 production to a wonder one of your cities is building.
 - **Agreements.** Trade a resource you have twice for one you lack, or open your borders to each other. Attack someone who
   trusted you and everybody likes you less. Rivals warn you before they go to war to stop you from winning.

@@ -20,7 +20,7 @@
 #define ALL_FACTS 24                // that only the teacher sees: how everybody really does
 #define STEPS 6000                  // most choices of one player in one game
 
-float learn_in[MIND_CELLS][MIND_FACTS + 1], learn_out[MIND_KINDS][MIND_CELLS + 1];
+float learn_in[MIND_CELLS][MIND_FACTS + 1], learn_out[MIND_TAUGHT][MIND_CELLS + 1];
 
 typedef struct { uint8_t facts[MIND_FACTS], all[ALL_FACTS], wanted[MIND_KINDS], kind, turn, pad; float chance; } Step;     // wanted: 255 is not to be had
 typedef struct { int32_t steps, won; } Head;
@@ -82,7 +82,7 @@ int learn_choose(const Game *s, int city, const MindStock *have, const int offer
 int main(int argc, char **argv)
 {
     static const int SEATINGS[] = {3, 12, 5, 10, 6, 9}, MAPS[] = {0, 1, 4, 0, 1, 4, 0, 1, 4, 2, 3, 5};
-    if (argc < 7) { printf("%d %d %d %d %zu\n", MIND_FACTS, MIND_CELLS, MIND_KINDS, ALL_FACTS, sizeof(Step)); return 0; }
+    if (argc < 7) { printf("%d %d %d %d %zu\n", MIND_FACTS, MIND_CELLS, MIND_TAUGHT, ALL_FACTS, sizeof(Step)); return 0; }
     FILE *f = fopen(argv[1], "rb");
     if (!f || fread(learn_in, sizeof learn_in, 1, f) != 1 || fread(learn_out, sizeof learn_out, 1, f) != 1) return 1;
     fclose(f);

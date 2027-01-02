@@ -229,7 +229,7 @@ void units_leave_shut_land(Game *g)
         Unit *u = &g->units[i];
         const Tile *here = &g->tiles[u->at.y][u->at.x];
         bool boat = unit_is_boat(u->type);
-        if (!u->active || here->sea != boat || unit_is_plane(u->type)) continue;
+        if (!u->active || (here->sea != boat && !u->afloat) || unit_is_plane(u->type)) continue;
         int owner = here->density ? g->cities[here->city].owner : u->owner;
         bool shut = unit_shut_out(g, i, u->at);
         if (!shut && (owner == u->owner || at_war(g, owner, u->owner))) continue;
@@ -242,7 +242,7 @@ void units_leave_shut_land(Game *g)
             for (int y = u->at.y - r; y <= u->at.y + r; y++)
                 for (int x = u->at.x - r; x <= u->at.x + r; x += abs(y - u->at.y) == r ? 1 : 2 * r) {
                     Point to = {x, y};
-                    if ((out.x != u->at.x || out.y != u->at.y) || !map_inside(x, y) || (near && !boat && land[y][x] != land[u->at.y][u->at.x]) || g->tiles[y][x].density || (boat ? !g->tiles[y][x].sea : !unit_move_cost(g, u->owner, to)) || unit_at(g, to) >= 0 || unit_shut_out(g, i, to)) continue;
+                    if ((out.x != u->at.x || out.y != u->at.y) || !map_inside(x, y) || (near && !boat && !u->afloat && land[y][x] != land[u->at.y][u->at.x]) || g->tiles[y][x].density || (boat ? !g->tiles[y][x].sea : !unit_move_cost(g, u->owner, to)) || unit_at(g, to) >= 0 || unit_shut_out(g, i, to)) continue;
                     out = to;
                 }
         }
@@ -253,6 +253,7 @@ void units_leave_shut_land(Game *g)
             unit_place(g, c, out);
         }
         unit_place(g, i, out);
+        u->afloat = 0;
         u->order = ORDER_NONE;
     }
 }
@@ -478,12 +479,13 @@ int good_tech(int good)
 
 int good_seen(const Game *g, int player, const Tile *t)
 {
-    int good = t->late ? GOOD_LATE + t->late - 1 : t->good;
+    int good = t->late ? GOOD_LATE + t->late - 1 : t->good && t->terrain == T_OCEAN ? GOOD_SEA + t->good - 1 : t->good;
     return good && tech_known(g, player, good_tech(good)) ? good : GOOD_NONE;
 }
 
 bool player_holds(const Game *g, int player, int good)
 {
+    if (good >= GOOD_SEA) return false;
     if (g->players[player].goods >> good & 1) return true;
     for (int o = 0; o < MAX_PLAYERS && player < MAX_PLAYERS; o++) if (o != player && good && g->deals[o].with[player].sends == good) return true;
     return false;
@@ -492,6 +494,7 @@ bool player_holds(const Game *g, int player, int good)
 static void found_good(Game *g, int player, int good)
 {
     Player_State *p = &g->players[player];
+    if (good >= GOOD_SEA) return;
     if (player < MAX_PLAYERS && p->goods >> good & 1) g->deals[player].spare |= 1 << good;
     p->goods |= 1 << good;
 }

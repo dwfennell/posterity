@@ -63,11 +63,11 @@
 #define ROAD_RANGE 6                // gap between two cities that workers will offer to cross
 #define TOUCHING_TRADE 2            // for each city that touches this one
 
-// Food, production, trade.
+// Food, production, trade. Of the ocean only the water beside land can be worked: see map_shallow.
 #define YIELD_CENTER {2, 3, 2}
 #define YIELD_RIVER {1, 0, 1}       // added to the terrain
 #define YIELD_TABLE { \
-    [T_OCEAN] = {0, 0, 0}, [T_COAST] = {1, 0, 2}, [T_GRASS] = {2, 0, 0}, [T_PLAINS] = {1, 1, 0}, \
+    [T_OCEAN] = {1, 0, 1}, [T_COAST] = {1, 0, 2}, [T_GRASS] = {2, 0, 0}, [T_PLAINS] = {1, 1, 0}, \
     [T_FOREST] = {1, 2, 0}, [T_HILLS] = {0, 2, 0}, [T_MOUNTAIN] = {0, 0, 0} }
 
 // With less than this, or slower work, rivals who never farmed did just as well.
@@ -87,10 +87,13 @@
 // Found here and there on the map. A city that works the tile holds what is there, and
 // so does a soldier in a fort on it.
 #define GOOD_TABLE { [GOOD_WHEAT] = {2, 0, 0}, [GOOD_HORSES] = {0, 1, 0}, [GOOD_IRON] = {0, 1, 0}, \
-    [GOOD_SALTPETER] = {0, 1, 1}, [GOOD_COAL] = {0, 3, 0}, [GOOD_OIL] = {0, 3, 1} }
+    [GOOD_SALTPETER] = {0, 1, 1}, [GOOD_COAL] = {0, 3, 0}, [GOOD_OIL] = {0, 3, 1}, [GOOD_FISH] = {1, 0, 0}, [GOOD_PEARLS] = {0, 0, 1} }
+#define FISHING_TECH K_SAILING
+#define FISHING_MORE 2              // food from fish and trade from pearls, for whoever knows it
+#define LIGHTHOUSE_FOOD 1           // in its city, for each water tile worked
 // What a player must know to see it, and to get anything from it.
 #define GOOD_TECHS { [GOOD_NONE] = NO_TECH, [GOOD_WHEAT] = NO_TECH, [GOOD_HORSES] = NO_TECH, [GOOD_IRON] = NO_TECH, \
-    [GOOD_SALTPETER] = K_GUNPOWDER, [GOOD_COAL] = K_STEAM, [GOOD_OIL] = K_COMBUSTION }
+    [GOOD_SALTPETER] = K_GUNPOWDER, [GOOD_COAL] = K_STEAM, [GOOD_OIL] = K_COMBUSTION, [GOOD_FISH] = NO_TECH, [GOOD_PEARLS] = NO_TECH }
 #ifndef GOODS_SAVE
 #define GOODS_SAVE 30               // percent off what unit_needs says, and off factories with coal
 #endif
@@ -347,7 +350,7 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #define OFFICE_HOST_GOLD 1          // and for whose city it is in
 #define OFFICE_AGAIN 50             // percent of the usual price, in a city that has your office already
 #define RIVER_TECH K_SAILING        // whoever knows it goes along rivers as if they were roads, and their cities are joined by them
-#define PORT_TECH K_NAVIGATION      // caravans sail from port to port
+#define PORT_TECH K_NAVIGATION      // caravans and workers cross the sea by themselves
 
 // The space race. Rivals come to stop whoever has a launch site.
 #ifndef LAUNCH_COST
@@ -496,7 +499,8 @@ typedef struct { uint16_t cost; uint8_t tech, upkeep; const char *name, *help; }
     [B_HOSPITAL]   = {HOSPITAL_COST, K_MEDICINE, 1, "Hospital", "Less food to grow, heals units in it"}, \
     [B_EXCHANGE]   = {EXCHANGE_COST, K_ECONOMICS, 0, "Stock Exchange", "+50% gold, after a Bank"}, \
     [B_LAB]        = {LAB_COST, K_COMPUTERS, 2, "Research Lab", "+50% science, after a University"}, \
-    [B_SHIELD]     = {SHIELD_COST, K_RADIO, 1, "Missile Shield", "Stops half the nukes nearby"} }
+    [B_SHIELD]     = {SHIELD_COST, K_RADIO, 1, "Missile Shield", "Stops half the nukes nearby"}, \
+    [B_LIGHTHOUSE] = {45, FISHING_TECH, 1, "Lighthouse", "+1 food from water tiles"} }
 
 // One of each in the world. They work for whoever holds the city: most in all their cities, two only where they stand.
 #define GREAT_WALL_PERCENT 50       // at the center of each city, on top of its own walls

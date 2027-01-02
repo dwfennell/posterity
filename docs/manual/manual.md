@@ -5,7 +5,7 @@ The words of the Posterity manual. Edit this file, then run: python3 docs/manual
 {LAST_TURN}        a number from game/src/rules/rules.h (see tables.c for the names)
 {table soldiers}   a table made from the rules: soldiers, helpers, boats, planes, buildings, buildings-modern,
                    wonders, techs-early, techs-late, techs-modern, peoples, traits, own-units, own-buildings, governments, land
-{sprites a b c}    a row of pictures from game/assets
+{sprites a b c}    a row of pictures from game/assets; {afloat a b c} the same on water
 {faces a:Name b}    the same, larger and with a frame, for the leaders
 {contents}         the list of pages
 {screen}           the picture of the screen with numbers on it
@@ -15,9 +15,7 @@ The words of the Posterity manual. Edit this file, then run: python3 docs/manual
 
 # Welcome
 
-It starts with a fire on a hill and two families of settlers. Everything after that is up to you.
-
-You lead one people from their first huts to the age of flight. Your cities spread over the land by themselves. You choose where they stand, what they make, what your people learn, and whom they trust.
+It starts with a fire on a hill and two families of settlers. You lead them from their first huts to the age of flight. Cities spread over the land by themselves. You choose where they stand, what they make, what your people learn, and whom they trust.
 
 {contents}
 
@@ -37,7 +35,7 @@ Hold every capital, yours too: the first city of each people.
 Learn {LAUNCH_TECH} and build a Launch Site. Then any of your cities can make the three parts of a ship: the Engine ({ENGINE_TECH}), Guidance ({GUIDANCE_TECH}) and Life Support ({LIFE_TECH}). Each takes {PART_COST} production, and nothing can hurry it. With the third part the ship leaves, and you win when it arrives {SHIP_TURNS} turns later. Lose the city with the Launch Site before that, and it is all lost. See *Stopping a winner*. All but your friends come to stop you.
 
 ## The Trade League
-Learn {LEAGUE_TECH}, and have open trade offices in {LEAGUE_PERCENT}% of all foreign cities, at least {LEAGUE_LEAST}, and one or more with every other people. Lead for {LEAGUE_TURNS} turns in all, and you win. War shuts offices until there is peace. If that costs you the lead, you lose a turn of it every {LEAGUE_FADES}. After {LEAGUE_NEAR} turns, all but friends may attack. So one people at war with you holds you up. See *Caravans*.
+Have trade offices in most foreign cities, and at least one with every other people. See *The Trade League*.
 
 ## Score
 If nobody has won by turn {LAST_TURN}, the best score wins: 2 points a person, 1 a tile, {TECH_SCORE} a technology. Z then shows the history.
@@ -114,11 +112,11 @@ Press L to open it. Left and right turn its pages. **Realm** has your research, 
 
 # The land
 
-**A city's size**, beside its name, is how many people live there. Each works a tile and eats 1 food. They walk up to {FIELD_RANGE} tiles from the nearest house. All they can reach is yours: colored lines show where it ends. Point at a tile to see who works it.
+**A city's size**, beside its name, is how many people live there. Each works a tile and eats 1 food. They walk up to {FIELD_RANGE} tiles from the nearest house. All they can reach is yours, inside the colored lines. Point at a tile to see who works it.
 
 {table land}
 
-**A river** adds {RIVER_FOOD} food and {RIVER_TRADE} trade. With {RIVER_TECH}, it is as good as a road.
+**A river** adds {RIVER_FOOD} food and {RIVER_TRADE} trade. With {RIVER_TECH}, it is as good as a road. **Water beside land** feeds people too: see *The sea*.
 
 ## Things worth finding
 
@@ -136,7 +134,7 @@ Work the tile, or put a soldier in a fort on it, and it is yours.
 {sprites worker:Workers field0:Farm lumber0:Lumber mine0:Mine fishery:Fishery post:Post}
 
 - **Improve the land.** {IMPROVE_TURNS} turns. A marker shows where people work.
-- **Or build a trading post.** {POST_TRADE} trade instead of food or production, {POST_RIVER_TRADE} more on a river. Not at sea.
+- **Or build a trading post.** {POST_TRADE} trade instead of food or production, {POST_RIVER_TRADE} more on a river. Not on a beach.
 - **Lay roads.** {ROAD_TURNS} turn a tile. Everyone goes twice as far, and a city earns {LINK_TRADE} trade for each city joined to it, up to {LINKS_MAX}. Rivers count as roads once you know {RIVER_TECH}.
 - **Lay railroads** with Steam. {RAIL_TURNS} turns on a road, {RAIL_BARE_TURNS} elsewhere. You go {RAIL_TIMES} times as far on unbroken track. Others find only a road, until they take its city.
 - **Build forts** with Masonry, castles with Feudalism. {FORT_TURNS} turns.
@@ -144,6 +142,31 @@ Work the tile, or put a soldier in a fort on it, and it is yours.
 - **Work by themselves**: they find jobs, and run from enemies.
 
 ![The orders for workers](orders.png)
+
+# The sea
+
+{afloat good6:Fish good7:Pearls galley:Galley}
+
+A city by the sea has more to live on than its land. Its people **work the water beside land** like any other tile: {SEA_FOOD} food and {SEA_TRADE} trade, with nothing for workers to build.
+
+- **Fish** give {FISH_FOOD} more food and **pearls** {PEARL_TRADE} more trade. With {FISHING_TECH} it is {FISHING_MORE} more again.
+- **A Lighthouse** adds {LIGHTHOUSE_FOOD} food to every water tile that its city works. Only cities by the water can build one.
+- **Enemy warships** stop the fishing where they lie, just as soldiers keep farmers off the fields.
+- **Water is not land.** It does not count toward Dominion, and no houses stand on it. Once you know {PORT_TECH}, the water right beside your houses is closed to boats of strangers.
+
+> Short of good land? Settle on the coast. Half of what the city reaches may be water, but nobody has to dig there.
+
+# Crossing the sea
+
+{afloat raft:A_raft caravan:Caravan worker:Workers war_galley:War_Galley}
+
+Once you know {PORT_TECH}, **caravans and workers walk into the sea** and go on by raft, one tile for each move. Point at the water and press A, or send a caravan to a city abroad: it finds its own way. Workers cannot dig until they land.
+
+Soldiers and settlers still need a boat.
+
+> On a raft they cannot fight. An enemy ship takes them aboard if it has room, and sinks them if not. Send yours in peace, or with ships beside them.
+
+![Caravans on their way over the sea](coast.png)
 
 # How cities grow
 
@@ -191,13 +214,12 @@ Each city can have one of each. Some cost gold every turn.
 
 {table buildings}
 
-"Room" is for people. See *How cities grow*.
-
-- **A power plant** burns coal or oil. Hold one of them, and all your cities can use it.
-- **A hospital** lets a city grow with {HOSPITAL_GROWTH}% less food, and heals units that stay still in it for a turn.
+- **Room** is for people: see *How cities grow*.
+- **A power plant** needs coal or oil, held anywhere.
+- **A hospital** lets a city grow with {HOSPITAL_GROWTH}% less food, and heals units at rest in it.
 - **A stock exchange** needs a bank in its city, and **a research lab** a university.
 
-The later ones are under *The modern age*. What a city cannot make yet is gray, and says what is missing.
+Later ones are under *The modern age*. What is gray says what it still needs.
 
 # Gold and learning
 
@@ -419,11 +441,26 @@ Learn Currency, make a caravan and choose a city.
 
 - **Trade** pays {TRADE_BASE} gold and {TRADE_STEP} more for each tile from home, up to {TRADE_FAR} tiles. Cities of other peoples pay {TRADE_ABROAD}% more, but only in peace.
 - **Trade offices** open with the first caravan to a foreign city. Each turn of peace, one pays you {OFFICE_GOLD} gold and the city's owner {OFFICE_HOST_GOLD}. From then on caravans bring only half there. Whoever takes the city shuts all its offices. The **World** page names one that you have no office in yet.
-- **Ships** carry them once you know {PORT_TECH}: from any of your ports to any port of a people you have met, at once.
+- **Over the sea** they go by themselves once you know {PORT_TECH}. Keep them away from enemy warships.
 - **Repeat trips** keeps a caravan going. It comes home, waits, and sets out again every {TRIP_EVERY} turns, for {TRIP_PAYS}% of the gold. *Wake up* ends that.
 - **Help a wonder**, and it adds {CARAVAN_COST} production to one that your city is building.
 
 ![A caravan and where it could go](caravan.png)
+
+# The Trade League
+
+Learn {LEAGUE_TECH}, and lead the trade of the whole world:
+
+- open trade offices in **{LEAGUE_PERCENT}% of all foreign cities**, and at least {LEAGUE_LEAST}
+- **one or more with every other people** still in the game
+
+Lead for {LEAGUE_TURNS} turns in all, and you win. They need not be in a row.
+
+![Rivals in the menu shows how you stand](league.png)
+
+**War shuts offices** until there is peace. So one people at war with you holds you up, and the menu says who is missing. If you lose the lead, you lose a turn of it every {LEAGUE_FADES}.
+
+**Others worry** when you take the lead. After {LEAGUE_NEAR} turns, all but friends may attack. Good friends, swaps and open borders keep your offices open longer than any army.
 
 # Rivals and friends
 

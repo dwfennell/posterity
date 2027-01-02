@@ -31,7 +31,12 @@ int unit_capacity(int type) { return type == U_GALLEY ? GALLEY_ROOM : type == U_
 bool unit_aboard(const Game *g, int unit)
 {
     const Unit *u = &g->units[unit];
-    return g->tiles[u->at.y][u->at.x].sea && !unit_is_boat(u->type);
+    return g->tiles[u->at.y][u->at.x].sea && !unit_is_boat(u->type) && !u->afloat;
+}
+
+bool unit_crosses(const Game *g, const Unit *u)
+{
+    return (u->type == U_CARAVAN || u->type == U_WORKER) && u->owner < MAX_PLAYERS && tech_known(g, u->owner, PORT_TECH);
 }
 
 int unit_cargo(const Game *g, int boat, int after)
@@ -40,7 +45,7 @@ int unit_cargo(const Game *g, int boat, int after)
     if (!unit_is_boat(g->units[boat].type) || !g->tiles[at.y][at.x].sea) return -1;
     for (int i = after + 1; i < g->unit_count; i++) {
         const Unit *u = &g->units[i];
-        if (u->at.x == at.x && u->at.y == at.y && u->active && !unit_is_boat(u->type)) return i;
+        if (u->at.x == at.x && u->at.y == at.y && u->active && !unit_is_boat(u->type) && !u->afloat) return i;
     }
     return -1;
 }
@@ -96,7 +101,7 @@ void unit_place(Game *g, int unit, Point to)
 // Whoever is aboard a boat is out of sight: at sea, only the boat is found.
 static bool found(const Unit *u, Point at, bool civilian, bool sea)
 {
-    return u->at.x == at.x && u->at.y == at.y && u->active && !unit_is_plane(u->type) && unit_is_civilian(u->type) == civilian && (!sea || unit_is_boat(u->type));
+    return u->at.x == at.x && u->at.y == at.y && u->active && !unit_is_plane(u->type) && unit_is_civilian(u->type) == civilian && (!sea || unit_is_boat(u->type) || u->afloat);
 }
 
 static int look_for(const Game *g, Point at, bool civilian, bool sea)
@@ -247,7 +252,7 @@ static bool gate_open(const Game *g, const Unit *u, Point to)
 bool unit_shut_out(const Game *g, int unit, Point to)
 {
     const Unit *u = &g->units[unit];
-    if (u->type == U_CARAVAN || u->owner >= MAX_PLAYERS || (g->tiles[to.y][to.x].sea && !unit_is_boat(u->type))) return false;
+    if (u->type == U_CARAVAN || u->owner >= MAX_PLAYERS || (g->tiles[to.y][to.x].sea && !unit_is_boat(u->type) && !unit_crosses(g, u))) return false;
     int holder = land_holder(g, to.x, to.y);
     return holder != u->owner && border_closed(g, holder, u->owner);
 }
@@ -259,8 +264,11 @@ bool unit_can_step(const Game *g, int unit, Point to)
     const Tile *t = &g->tiles[to.y][to.x];
     if (t->sea) {
         int boat = unit_soldier_at(g, to);
-        if (unit_is_boat(u->type)) return boat < 0 && !unit_shut_out(g, unit, to);
-        return boat >= 0 && g->units[boat].owner == u->owner && unit_cargo_count(g, boat) < unit_capacity(g->units[boat].type);
+        int swimmer = unit_civilian_at(g, to);
+        if (unit_is_boat(u->type)) return boat < 0 && (swimmer < 0 || at_war(g, u->owner, g->units[swimmer].owner)) && !unit_shut_out(g, unit, to);
+        if (boat < 0) return unit_crosses(g, u) && swimmer < 0 && !unit_shut_out(g, unit, to);
+        if (unit_crosses(g, u) && u->order != ORDER_NONE) return false;      // on its way over
+        return g->units[boat].owner == u->owner && unit_cargo_count(g, boat) < unit_capacity(g->units[boat].type);
     }
     bool civilian = unit_is_civilian(u->type);
     if (!gate_open(g, u, to) || unit_shut_out(g, unit, to)) return false;
@@ -272,12 +280,13 @@ bool unit_can_step(const Game *g, int unit, Point to)
 }
 
 // Workers, caravans and great people change sides. Settlers do too, and become workers.
-static void seize(Game *g, int by, Point at)
+// At sea they are lost where there is no room for them.
+static void seize(Game *g, int by, Point at, bool keep)
 {
     int n = unit_civilian_at(g, at);
     if (n < 0 || g->units[n].owner == by) return;
-    event_add(g, (Event){.kind = EVENT_SEIZED, .who = by, .other = g->units[n].owner, .what = g->units[n].type, .at = at});
-    bool room = by != WILD && units_room(g, by);
+    event_add(g, (Event){.kind = EVENT_SEIZED, .who = by, .other = g->units[n].owner, .what = g->units[n].type, .extra = !keep, .at = at});
+    bool room = keep && by != WILD && units_room(g, by);
     int type = g->units[n].type == U_SETTLER ? U_WORKER : g->units[n].type;
     g->units[n] = (Unit){.at = at, .active = room, .type = type, .owner = by, .home = g->units[n].home};
 }
@@ -286,19 +295,21 @@ static void step_onto(Game *g, int unit, Point to, int cost)
 {
     Unit *u = &g->units[unit];
     // Getting on or off a boat takes the rest of the turn.
-    bool afloat = unit_aboard(g, unit) || (g->tiles[to.y][to.x].sea && !unit_is_boat(u->type));
-    if (!g->tiles[to.y][to.x].sea) seize(g, u->owner, to);
+    bool sea = g->tiles[to.y][to.x].sea, crosses = sea && !unit_is_boat(u->type) && unit_soldier_at(g, to) < 0;
+    bool afloat = unit_aboard(g, unit) || (sea && !unit_is_boat(u->type) && !crosses);
+    seize(g, u->owner, to, !sea || unit_cargo_count(g, unit) < unit_capacity(u->type));
     for (int i = unit_cargo(g, unit, -1), next; i >= 0; i = next) {
         next = unit_cargo(g, unit, i);
         unit_place(g, i, to);
     }
-    if (!afloat && !unit_is_boat(u->type)) cost = unit_ride(g, u, to, cost);
+    if (!afloat && !crosses && !u->afloat && !unit_is_boat(u->type)) cost = unit_ride(g, u, to, cost);
     unit_place(g, unit, to);
+    u->afloat = crosses;
     u->moves = afloat ? 0 : u->moves - cost;
     u->acted = 1;
     bool under_way = u->order == ORDER_AUTO || u->order == ORDER_GOTO || u->order == ORDER_ROUTE || u->order == ORDER_TRADE || u->order == ORDER_SUPPLY || u->order == ORDER_HOME;
     if (!under_way) u->order = ORDER_NONE;
-    if (unit_aboard(g, unit)) u->order = ORDER_NONE, u->automatic = 0;
+    if (unit_aboard(g, unit) || (crosses && u->type == U_WORKER)) u->order = ORDER_NONE, u->automatic = 0;
     unit_look(g, unit);
     wild_enter(g, unit);
 }
@@ -457,7 +468,7 @@ void unit_go(Game *g, int unit, Point goal)
 static bool can_dig(const Game *g, int unit)
 {
     const Unit *u = &g->units[unit];
-    return u->active && u->type == U_WORKER && !unit_aboard(g, unit) && !g->tiles[u->at.y][u->at.x].density;
+    return u->active && u->type == U_WORKER && !g->tiles[u->at.y][u->at.x].sea && !g->tiles[u->at.y][u->at.x].density;
 }
 
 bool unit_can_improve(const Game *g, int unit)

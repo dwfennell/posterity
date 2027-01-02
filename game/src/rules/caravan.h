@@ -8,7 +8,6 @@
 typedef struct { uint8_t city, turns; bool help; uint8_t office, amount; } Trip;       // help: with a wonder; office: it would open one, or with 2 the first with a people that the League needs; amount: gold, or production
 
 int  caravan_pays(const Game *g, int player, int from, int city);       // the same for one from that city, or -1
-bool caravan_sails(const Game *g, int player, Point from, int city);     // from a port of theirs to another one
 bool caravan_knows(const Game *g, int player, int city);                 // has been seen, or sailors tell of it
 int  caravan_gold(const Game *g, int unit, int city);           // what trading there brings, or 0 if it can't
 int  caravan_help(const Game *g, int unit, int city);           // what it adds to a wonder there, or 0

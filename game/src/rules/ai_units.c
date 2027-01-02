@@ -246,7 +246,7 @@ static bool raid_fields(Game *g, int unit, bool *moved)
             Point at = {x, y};
             if (!map_inside(x, y) || !sees(g, at)) continue;
             const Tile *t = &g->tiles[y][x];
-            if (t->density || t->city == NO_CITY || !(t->worked || unit_civilian_at(g, at) >= 0) || g->cities[t->city].owner != c->owner) continue;
+            if (t->density || t->city == NO_CITY || t->terrain == T_OCEAN || !(t->worked || unit_civilian_at(g, at) >= 0) || g->cities[t->city].owner != c->owner) continue;
             int there = unit_soldier_at(g, at);
             if (there >= 0 && there != unit) continue;
             goals[count++] = at;

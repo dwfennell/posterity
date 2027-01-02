@@ -17,7 +17,7 @@ static bool both_play(int a, int b) { return a != b && a >= 0 && b >= 0 && a < M
 // The last of them is worth most: it is for the newest units.
 static int can_give(const Game *g, int from, int to)
 {
-    for (int good = GOODS - 1; good >= GOOD_HORSES; good--)
+    for (int good = GOOD_SEA - 1; good >= GOOD_HORSES; good--)
         if (g->deals[from].spare >> good & 1 && !player_holds(g, to, good) && tech_known(g, to, good_tech(good))) return good;
     return GOOD_NONE;
 }

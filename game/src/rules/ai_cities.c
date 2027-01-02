@@ -233,6 +233,16 @@ static int part_worth(const Game *g, int city)
 // What more room would bring a city that is full, or will be soon.
 static int room_gain(int more, int held) { return (more * 100 < held ? more * 100 : held) * PERSON / 200; }
 
+static int waters_worked(const Game *g, int city)
+{
+    const City *c = &g->cities[city];
+    int n = 0;
+    for (int y = c->low.y - FIELD_RANGE; y <= c->high.y + FIELD_RANGE; y++)
+        for (int x = c->low.x - FIELD_RANGE; x <= c->high.x + FIELD_RANGE; x++)
+            n += map_inside(x, y) && g->tiles[y][x].terrain == T_OCEAN && g->tiles[y][x].worked && g->tiles[y][x].city == city;
+    return n;
+}
+
 // What a building would bring each turn.
 static int building_gain(const Game *g, int city, int b)
 {
@@ -250,6 +260,10 @@ static int building_gain(const Game *g, int city, int b)
     switch ((BuildingType)b) {
     case B_GRANARY: return (coming < room ? coming : room) * (GRANARY_KEEPS + building_more(g, c->owner, b)) / GRANARY_KEEPS * PERSON / 200 - UPKEEP(b);
     case B_HOSPITAL: return (coming / 3 < room ? coming / 3 : room) * PERSON / 200 - UPKEEP(b);
+    case B_LIGHTHOUSE: {
+        int more = waters_worked(g, city) * LIGHTHOUSE_FOOD * (city_has(c, B_GRANARY) ? 200 : 100) * GROWS_AHEAD / city_store_size(g, c);
+        return (more < room ? more : room) * PERSON / 200 - UPKEEP(b);
+    }
     case B_TEMPLE: return room_gain(CONTENT_TEMPLE < to_dry ? CONTENT_TEMPLE : to_dry, held) + TEMPLE_TRADE * 12 + science * building_more(g, c->owner, b) / 100 - UPKEEP(b);
     case B_MONUMENT: return room_gain(CONTENT_LANDMARK < to_dry ? CONTENT_LANDMARK : to_dry, held);
     case B_WALLS: return room_gain(CONTENT_LANDMARK < to_dry ? CONTENT_LANDMARK : to_dry, held);
@@ -292,7 +306,7 @@ static int building_worth(const Game *g, int city, int b)
     int owner = g->cities[city].owner, worth = plain_worth(g, city, b);
     if (habit(g, owner, MERCHANT) && (b == B_MARKET || b == B_BANK || b == B_EXCHANGE)) worth += 25;
     if (habit(g, owner, SCHOLARLY) && (b == B_LIBRARY || b == B_UNIVERSITY || b == B_LAB)) worth += 8;
-    if (habit(g, owner, FERTILE) && (b == B_GRANARY || b == B_TEMPLE || b == B_MONUMENT || b == B_AQUEDUCT || b == B_HOSPITAL)) worth += GROW_WORTH;
+    if (habit(g, owner, FERTILE) && (b == B_GRANARY || b == B_TEMPLE || b == B_MONUMENT || b == B_AQUEDUCT || b == B_HOSPITAL || b == B_LIGHTHOUSE)) worth += GROW_WORTH;
     if (habit(g, owner, INDUSTRIOUS) && (b == B_WORKSHOP || b == B_FACTORY || b == B_POWER || b == B_WALLS || b == B_MONUMENT || b == B_TEMPLE)) worth += 15;
     if (habit(g, owner, STEADFAST) && b == B_WALLS) worth += HOLD_WALLS;
     if (own_building(g, owner) && own_building(g, owner)->type == b) worth += OWN_WORTH;
@@ -374,7 +388,7 @@ static int caravan_worth(const Game *g, int city)
         bool walks = region_at(o->center) == region_at(c->center);
         if (walks && mine(g, i) && ITEM_IS_WONDER(o->item) && city_item_cost(g, i, o->item) - o->build_store > (going + others + 1) * CARAVAN_COST) return CARAVAN_HELP;
         int pays = caravan_pays(g, ai.player, city, i);
-        if (!pays || (!walks && !caravan_sails(g, ai.player, c->center, i))) continue;
+        if (!pays || (!walks && !tech_known(g, ai.player, PORT_TECH))) continue;
         new_offices += !mine(g, i) && !league_office(g, ai.player, i);
         if (pays > gold) gold = pays;
     }

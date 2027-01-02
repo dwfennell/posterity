@@ -84,7 +84,7 @@ void win_bars(const Game *g, WinBar out[WAYS_TO_WIN])
     SAY(out[CAPITALS].how[0], "Take every capital. They have a star.");
     SAY(out[SPACE].how[0], "A Launch Site and %d ship parts.", SHIP_PARTS);
     SAY(out[SPACE].how[1], "Then hold that city for %d turns.", SHIP_TURNS);
-    SAY(out[LEAGUE].how[0], "An office in %d%% of foreign cities, some with all.", LEAGUE_PERCENT);
+    SAY(out[LEAGUE].how[0], "Offices with every people, %d%% of cities.", LEAGUE_PERCENT);
     SAY(out[LEAGUE].how[1], "Needs %s. Keep them for %d turns.", TECHNOLOGIES[LEAGUE_TECH].name, LEAGUE_TURNS);
     SAY(out[SCORE].how[0], "The best on turn %d wins.", LAST_TURN);
 }

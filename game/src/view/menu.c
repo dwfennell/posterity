@@ -88,12 +88,12 @@ static void worker_orders(Menu *m, const Game *g, int unit)
     if (here->density) SAY(m->info[0], "Can't build on houses. Go to marked land.");
     else if (land_for_houses(g, u->at)) SAY(m->info[0], "Houses will go here. Farm further out.");
     else if (unit_can_improve(g, unit) && !here->worked) SAY(m->info[0], "Nobody works this land yet.");
-    if (!here->density && !here->improved && !here->fort && !unit_aboard(g, unit)) {
+    if (!here->density && !here->improved && !here->fort && !here->sea) {
         menu_add(m, DO_IMPROVE, unit_can_improve(g, unit) && u->moves, "Build a %s", improve_name(here));
         if (land_takes_post(here->terrain)) menu_add(m, DO_POST, unit_can_post(g, unit) && u->moves, "Build a trading post");
     }
     if (here->density && g->cities[here->city].owner == u->owner) menu_add(m, DO_HELP, true, "Help %s", city_name(g, here->city));
-    if (!here->density && !here->road && !(here->river && path_rivers(g, u->owner)) && !unit_aboard(g, unit)) menu_add(m, DO_ROAD, unit_can_road(g, unit) && u->moves, "Build a road here");
+    if (!here->density && !here->road && !(here->river && path_rivers(g, u->owner)) && !here->sea) menu_add(m, DO_ROAD, unit_can_road(g, unit) && u->moves, "Build a road here");
     if (unit_can_rail(g, unit)) menu_add(m, DO_RAIL, u->moves, "Build a railroad here");
 }
 
@@ -102,7 +102,7 @@ static void change_orders(Menu *m, const Game *g, int unit)
 {
     const Unit *u = &g->units[unit];
     const Tile *here = &g->tiles[u->at.y][u->at.x];
-    if (!here->improved || here->fort || here->density || unit_aboard(g, unit)) return;
+    if (!here->improved || here->fort || here->density || here->sea) return;
     if (here->post) menu_add(m, DO_IMPROVE, unit_can_improve(g, unit) && u->moves, "To a %s", improve_name(here));
     else if (land_takes_post(here->terrain)) menu_add(m, DO_POST, unit_can_post(g, unit) && u->moves, "To a trading post");
 }
@@ -125,7 +125,7 @@ static void caravan_orders(Menu *m, const Game *g, int unit)
     else if (!m->trip_count) SAY(m->info[0], "No city it can reach would pay for this.");
     else if (u->home) SAY(m->info[0], "From %s. Cities far away pay more.", city_name(g, u->home - 1));
     for (int i = 0; i < m->trip_count; i++) menu_add(m, DO_TRIP + i, true, "%s: %s", m->trips[i].help ? "Help" : "Trade", city_name(g, m->trips[i].city));
-    if (m->trip_count && caravan_can_repeat(g, unit)) menu_add(m, DO_REPEAT, true, "Repeat trips\t%s", u->automatic ? "on" : "off");
+    if (m->trip_count && caravan_can_repeat(g, unit)) menu_add(m, DO_REPEAT, true, "Repeat trips: %s", u->automatic ? "on" : "off");
 }
 
 static void add_upgrades(Menu *m, const Game *g, int unit)
@@ -277,7 +277,7 @@ void menu_orders(Menu *m, const Game *g, int unit)
     if (u->type == U_WORKER) change_orders(m, g, unit);
     if (works) menu_add(m, DO_SKIP, true, "Wait this turn");
     if (unit_is_civilian(u->type)) menu_add(m, DO_FORTIFY, true, "Hold until called");
-    if (u->type == U_WORKER && !unit_aboard(g, unit)) menu_add(m, DO_AUTO, true, "Work by themselves");
+    if (u->type == U_WORKER && !g->tiles[u->at.y][u->at.x].sea) menu_add(m, DO_AUTO, true, "Work by themselves");
     menu_add(m, DO_DISBAND, true, "Disband");
     describe_order(m, g, unit);
     SAY(m->foot, "A:do it  B:back");

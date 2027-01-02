@@ -41,7 +41,7 @@
 #define AUTO_SIZE 0
 #endif
 
-typedef enum { SIGHT_NONE, SIGHT_VILLAGE, SIGHT_CAMP, SIGHT_RAIDER, SIGHT_GOOD, SIGHT_LATE_GOOD, SIGHT_ROAD, SIGHT_POST, SIGHT_TIES, SIGHT_CROWD, SIGHT_FORT, SIGHT_LAWS, SIGHT_GALLEON, SIGHT_IRONCLAD, SIGHT_WONDER, SIGHT_GREAT, SIGHT_CARAVAN, SIGHT_HOME, SIGHT_RAIL, SIGHT_SQUAD, SIGHT_AIR, SIGHT_NUKE, SIGHT_FLEET, SIGHT_SHIP, SIGHT_LAUNCH, SIGHT_LEAGUE, SIGHT_STANDINGS, SIGHT_DEALS, SIGHT_ENDING } Sight;
+typedef enum { SIGHT_NONE, SIGHT_VILLAGE, SIGHT_CAMP, SIGHT_RAIDER, SIGHT_GOOD, SIGHT_LATE_GOOD, SIGHT_ROAD, SIGHT_POST, SIGHT_TIES, SIGHT_CROWD, SIGHT_FORT, SIGHT_LAWS, SIGHT_GALLEON, SIGHT_IRONCLAD, SIGHT_WONDER, SIGHT_GREAT, SIGHT_CARAVAN, SIGHT_HOME, SIGHT_RAIL, SIGHT_SQUAD, SIGHT_AIR, SIGHT_NUKE, SIGHT_FLEET, SIGHT_SHIP, SIGHT_LAUNCH, SIGHT_LEAGUE, SIGHT_STANDINGS, SIGHT_DEALS, SIGHT_COAST, SIGHT_ENDING } Sight;
 
 typedef struct {
     float at;               // seconds since power-on, or with SIGHTS since the last step
@@ -129,7 +129,8 @@ static const AutoStep AUTO_STEPS[] = {
     {0.5f, "menu", .l = true}, {0.4f, "still"}, RIGHT, {0.4f, "still"}, RIGHT, {0.4f, "still"}, RIGHT, {0.6f, "league-rivals", .shot = true},
     {0.4f, "still"}, RIGHT, {0.4f, "still"}, RIGHT, {0.4f, "government", .a = true}, DOWN, DOWN, DOWN, DOWN, {0.6f, "government-democracy", .shot = true},
     {0.5f, "back", .b = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true},
-    {0.5f, "deals", .find = SIGHT_DEALS}, {0.8f, "deals", .shot = true}, {0.4f, "trade", .a = true}, {0.8f, "deals-answer", .shot = true}, {0.4f, "go-on", .a = true}, {0.4f, "still"}, {0.5f, "back", .find = SIGHT_DEALS}, {0.8f, "deals-after", .shot = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true}, {0.5f, "back", .b = true}, {0.8f, "deals-letter", .shot = true}, {0.5f, "yes", .a = true}, {0.6f, "still"},
+    {0.5f, "coast", .find = SIGHT_COAST}, {1, "coast", .shot = true}, {0.5f, "orders", .a = true}, {0.6f, "coast-orders", .shot = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true},
+    {0.5f, "deals", .find = SIGHT_DEALS}, {0.8f, "deals", .shot = true}, DOWN, DOWN, {0.4f, "trade", .a = true}, {0.8f, "deals-answer", .shot = true}, {0.4f, "go-on", .a = true}, {0.4f, "still"}, {0.5f, "back", .find = SIGHT_DEALS}, {0.8f, "deals-after", .shot = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true}, {0.8f, "deals-letter", .shot = true}, {0.5f, "yes", .a = true}, {0.6f, "still"},
     {0.5f, "ending", .find = SIGHT_ENDING}, {0.8f, "ending", .shot = true}, {0.5f, "over", .z = true}, {0.4f, "still"}, DOWN, {0.6f, "history-science", .shot = true}, {0.4f, "still"}, DOWN, {0.6f, "history-soldiers", .shot = true}, {0.5f, "done"},
 #else
     REST(1, SIGHT_VILLAGE, "early"), LOOK(SIGHT_VILLAGE, "village"), PLAY,
@@ -512,12 +513,35 @@ static void autoplay_look(Game *g, Player *p)
         auto_find = 0;
         return;
     }
+    if (auto_find == SIGHT_COAST) {                  // a caravan and workers of ours at sea, beside water that someone fishes
+        for (int y = 1; y < map_size - 1 && auto_find; y++) for (int x = 1; x < map_size - 1 && auto_find; x++) {
+            Tile *t = &g->tiles[y][x];
+            if (t->terrain != T_OCEAN || !t->good || !t->worked || !(t->seen & 1)) continue;
+            g->players[0].techs |= 1u << PORT_TECH;
+            static const Point BESIDE[] = {{-1, 0}, {0, -1}, {2, 0}, {0, 2}, {1, 1}};
+            int put = 0;
+            for (int d = 0; d < 5 && put < 2; d++) {
+                Point at = {x + BESIDE[d].x, y + BESIDE[d].y};
+                if (!map_inside(at.x, at.y) || !g->tiles[at.y][at.x].sea || unit_at(g, at) >= 0) continue;
+                int unit = unit_add(g, put++ ? U_WORKER : U_CARAVAN, 0, at);
+                if (unit < 0) continue;
+                g->units[unit].afloat = 1, g->units[unit].moves = 2, g->units[unit].home = 1 + player_capital(g, 0);
+                if (put == 1) p->selected = unit;
+            }
+            p->asked = 0, p->plan = (Plan){0}, p->screen = SCREEN_MAP, p->moving_on = 0;
+            focus_set(&p->focus, p->selected >= 0 ? g->units[p->selected].at : (Point){x, y});
+            auto_find = 0;
+        }
+        auto_find = 0;
+        return;
+    }
     if (auto_find == SIGHT_DEALS) {                  // at peace with two rivals: one to talk to, and one that wants a trade
         for (int o = 1; o < 3; o++) {
             g->players[0].relation[o] = g->players[o].relation[0] = PEACE;
             g->players[o].techs |= 1u << BORDER_TECH;
             g->players[o].goods |= 1 << GOOD_IRON, g->deals[o].spare |= 1 << GOOD_IRON;
-            while (ties_feeling(g, o, 0) < 1) ties_warm(g, o, 0, 1);
+            g->players[o].wary &= ~1;
+            for (int i = 0; i < 40 && ties_feeling(g, o, 0) != 1; i++) ties_warm(g, o, 0, ties_feeling(g, o, 0) < 1 ? 1 : -1);
         }
         g->players[0].goods = g->deals[0].spare = 1 << GOOD_HORSES;
         g->players[1].goods = g->deals[1].spare = 1 << GOOD_IRON;

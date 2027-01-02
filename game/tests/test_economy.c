@@ -82,7 +82,7 @@ static void digging_improves_the_land(void)
         g.tiles[20][21].terrain = LAND[i];
         int c = settle_at(0, 20, 20), w = put(U_WORKER, 0, 21, 20);
         for (int y = 0; y < MAP_SIZE; y++) for (int x = 0; x < MAP_SIZE; x++)
-            if ((x != 20 && x != 21) || y != 20) g.tiles[y][x].terrain = T_OCEAN;
+            if ((x != 20 && x != 21) || y != 20) g.tiles[y][x].terrain = T_MOUNTAIN;
         city_assign_workers(&g);
         int before = g.cities[c].food + g.cities[c].production;
         unit_order(&g, w, ORDER_IMPROVE);

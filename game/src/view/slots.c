@@ -11,6 +11,7 @@
 #define SLOT_MAGIC 0x48534C54
 #define PARTS 8
 #define FIRST_PARTS 5               // those that every save has; the rest came later, and may be missing
+#define HIDDEN_SINCE 3              // saves with this many of the later parts have gone through city_hide_reach
 #define ROOM (SLOT_BLOCK - sizeof(SlotHeader))
 
 _Static_assert(SLOT_AREAS * SLOT_BLOCK <= SAVE_SPACE, "the slots do not fit in the save memory");
@@ -56,13 +57,18 @@ static void game_parts(Game *g, int across, int cities, int units, PackPart part
     parts[7] = (PackPart){g->deals, sizeof(Deals), MAX_PLAYERS, 0};
 }
 
-// Games saved before there was wheat, horses and iron, or before coal and oil, have none, so they get some.
+// Games saved before there was wheat, horses and iron, or before coal and oil, have none, so they get some. So do those from before there were fish.
 static void add_goods(Game *g)
 {
-    bool good = false, late = false;
-    for (int y = 0; y < map_size; y++) for (int x = 0; x < map_size; x++) good |= g->tiles[y][x].good != 0, late |= g->tiles[y][x].late != 0;
+    bool good = false, late = false, sea = false;
+    for (int y = 0; y < map_size; y++) for (int x = 0; x < map_size; x++) {
+        const Tile *t = &g->tiles[y][x];
+        *(t->terrain == T_OCEAN ? &sea : &good) |= t->good != 0;
+        late |= t->late != 0;
+    }
     if (!good) map_place_goods(g);
     if (!late) map_place_late(g);
+    if (!sea) map_place_sea(g);
 }
 
 // The Great Exhibition once won the game, and had the number that the launch site has now.
@@ -185,8 +191,12 @@ void slots_open(Slots *s, SaveMemory memory, Game *scratch)
 bool slots_write(Slots *s, int slot, const Game *g)
 {
     PackPart parts[PARTS];
-    game_parts((Game *)g, map_across(g), g->city_count, g->unit_count, parts);     // packing leaves the game as it is
+    Game *own = (Game *)g;                          // packing leaves the game as it is
+    game_parts(own, map_across(g), g->city_count, g->unit_count, parts);
+    map_use(g);
+    city_hide_reach(own);
     size_t bytes = pack(parts, PARTS, packed, sizeof packed);
+    city_hide_reach(own);
     if (!bytes) return false;
     SlotHeader h = {.magic = SLOT_MAGIC, .order = 1, .bytes = bytes, .later = PARTS - FIRST_PARTS, .slot = slot};
     h.info = (SlotInfo){.turn = g->turn, .used = true, .ended = g->win_kind != WIN_NONE, .world = g->world,
@@ -207,6 +217,7 @@ bool slots_read(Slots *s, int slot, Game *g)
         game_parts(g, across, MAX_CITIES, MAX_UNITS, parts);
         if (!unpack(parts, FIRST_PARTS + s->copies[copy].later, packed, s->copies[copy].bytes)) continue;
         map_use(g);
+        if (s->copies[copy].later >= HIDDEN_SINCE) city_hide_reach(g);
         add_goods(g);
         move_exhibition(g);
         return true;

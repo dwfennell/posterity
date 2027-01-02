@@ -336,7 +336,7 @@ static void attack(Player *p, Game *g, Point at)
         else if (e->kind == EVENT_NUKE) tell(p, "%s in ruins. Nobody will forgive you.", e->what == NO_CITY ? "Their army is" : "The city is");
         if (e->kind == EVENT_CAPTURE) tell(p, "%s is yours!", city_name(g, e->what));
         if (e->kind == EVENT_RANK) tell(p, RANK_NEWS, unit_info(g, e->who, e->what)->name, rank_name(e->extra), e->extra == RANK_ELITE ? ELITE_PERCENT : VETERAN_PERCENT);
-        if (e->kind == EVENT_SEIZED) tell(p, "You seize a %s.", unit_info(g, e->who, e->what)->name);
+        if (e->kind == EVENT_SEIZED) tell(p, e->extra ? "You sink a %s." : "You seize a %s.", unit_info(g, e->who, e->what)->name);
         if (e->kind == EVENT_DESTROYED) tell(p, "The %s are no more.", player_name(g, e->who));
     }
     p->plan = (Plan){0};
@@ -429,11 +429,11 @@ static Aim aim_at(const Game *g, int unit, Point to, bool near)
     if (!near && owner != g->now && !unit_is_civilian(u->type) && t->sea == boat &&
         (unit_soldier_at(g, to) >= 0 || (t->density && same(g->cities[t->city].center, to)))) return (Aim){AIM_ATTACK, to};
     if (boat && !t->sea) return (Aim){passenger_for(g, unit, to) >= 0 ? AIM_LAND : AIM_NO, to};
-    if (!near && !seen) return (Aim){unit_step_cost(g, unit, to) && t->sea == boat && owner == g->now ? AIM_GO : AIM_NO, to};
+    if (!near && !seen) return (Aim){unit_step_cost(g, unit, to) && (t->sea == boat || (t->sea && unit_crosses(g, u))) && owner == g->now ? AIM_GO : AIM_NO, to};
     if (near && unit_step_cost(g, unit, to) > u->moves && unit_can_pass(g, unit, to)) return (Aim){AIM_FAR, to};
     if (!unit_can_step(g, unit, to)) return (Aim){unit_can_pass(g, unit, to) ? AIM_PASS : AIM_NO, to};
     if (near && unit_step_cost(g, unit, to) > u->moves) return (Aim){AIM_FAR, to};
-    return (Aim){t->sea && !boat ? AIM_BOARD : AIM_GO, to};
+    return (Aim){t->sea && !boat && unit_soldier_at(g, to) >= 0 ? AIM_BOARD : AIM_GO, to};
 }
 
 static Point place_after(const Player *p, const Game *g, int steps)
@@ -505,8 +505,9 @@ int player_way(const Player *p, const Game *g, Point places[PLAN_STEPS], int *to
         going &= moves && cost <= moves;
         if (!going) continue;
         if (!known || !unit_can_pass(g, p->selected, to)) *today = i + 1;       // it never stops on its own people
-        if (!boat && (t->sea || unit_aboard(g, p->selected))) moves = 0;            // on or off a boat
-        else if (!boat && known) cost = unit_ride(g, &walker, to, cost);
+        bool crosses = t->sea && unit_crosses(g, u) && unit_soldier_at(g, to) < 0;
+        if (!boat && ((t->sea && !crosses) || unit_aboard(g, p->selected))) moves = 0;            // on or off a boat
+        else if (!boat && known && !crosses) cost = unit_ride(g, &walker, to, cost);
         moves -= moves ? cost : 0;
         walker.at = to;
     }
@@ -1298,7 +1299,7 @@ void player_news(Player *p, const Game *g)
                 if (e->kind == EVENT_FIGHT && on_me) tell(p, e->extra ? "%s beat your %s." : "%s fail against your %s.", who, e->foe == NOBODY ? "townsfolk" : unit_info(g, e->other, e->foe)->name);
                 if (e->kind == EVENT_PRESENT && on_me) tell(p, "The %s send you %d gold.", who, e->extra * 10);
                 if (e->kind == EVENT_SHUT_OUT && on_me) tell(p, "%s land shuts: %s leaves.", who, unit_info(g, e->other, e->what)->name);
-                if (e->kind == EVENT_SEIZED && on_me) tell(p, "The %s seize your %s.", who, unit_info(g, e->other, e->what)->name);
+                if (e->kind == EVENT_SEIZED && on_me) tell(p, e->extra ? "The %s sink your %s." : "The %s seize your %s.", who, unit_info(g, e->other, e->what)->name);
                 if (e->kind == EVENT_SHOT && on_me && e->extra) tell(p, "%s destroy your %s.", who, e->foe == NOBODY ? "townsfolk" : unit_info(g, e->other, e->foe)->name);
                 if (e->kind == EVENT_SHOT_DOWN && mine) tell(p, "You shoot down a %s!", unit_info(g, e->who, e->what)->name);
                 if (e->kind == EVENT_SHOT_DOWN && on_me) tell(p, "%s shoot down your %s.", who, unit_info(g, e->other, e->what)->name);
@@ -1563,7 +1564,7 @@ void player_info(const Player *p, const Game *g, char *out, int size)
     else if (t->camp) say_words(out, size, "Raiders come from here. Clear it for %d gold", CAMP_GOLD);
     else if (good_seen(g, g->now, t)) say_words(out, size, "%s", good_help(good_seen(g, g->now, t)));
     else if (border_closed(g, land_holder(g, at.x, at.y), g->now)) say_words(out, size, t->sea ? "%s waters: closed to boats" : "%s land: closed to all but caravans", player_name(g, land_holder(g, at.x, at.y)));
-    else if (t->worked && t->city != NO_CITY) say_words(out, size, "%s works this land", city_name(g, t->city));
+    else if (t->worked && t->city != NO_CITY) say_words(out, size, "%s %s", city_name(g, t->city), t->sea ? "fishes here" : "works this land");
     else say_words(out, size, "%s", map_buildable(g, at.x, at.y) ? "Nobody works this land" : "");
 }
 

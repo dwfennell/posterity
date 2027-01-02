@@ -77,7 +77,8 @@ def table(name, r):
     if name in ("buildings", "buildings-modern", "wonders"):
         upkeep = name != "wonders"
         first = next(i for i, b in enumerate(r["buildings"]) if b["name"] == MODERN)
-        list_ = r["wonders"] if not upkeep else r["buildings"][:first] if name == "buildings" else r["buildings"][first:]
+        early = [b for i, b in enumerate(r["buildings"]) if i < first or b["name"] == "Lighthouse"]       # it came later to the list, but not to the world
+        list_ = r["wonders"] if not upkeep else early if name == "buildings" else [b for b in r["buildings"] if b not in early]
         return rows(["", "Cost", "Needs"] + (["Gold"] if upkeep else []) + ["What it does"],
                     [[b["name"], b["cost"], b["tech"]] + ([b["upkeep"] or ""] if upkeep else []) + [b["help"]] for b in list_], "buildings" if name == "buildings" else "close")
     if name in TECH_PAGES:
@@ -93,7 +94,8 @@ def table(name, r):
         new["Printing"].append(f'+{r["PRINTING_MORE"]} trade from trading posts')
         new[r["LEAGUE_TECH"]].append("the Trade League")
         new[r["RIVER_TECH"]].append("rivers are as good as roads")
-        new[r["PORT_TECH"]].append("caravans by sea")
+        new[r["PORT_TECH"]].append("caravans and workers cross the sea")
+        new[r["FISHING_TECH"]].append("better fish and pearls")
         new["Steam"].insert(0, "Railroads")
         new["Feudalism"].append("Squads")
         for good in ("Saltpeter", "Coal", "Oil"): new[r[good.upper() + "_TECH"]].append(f"shows {good.lower()}")
@@ -138,7 +140,7 @@ def special(line, r, titles):
     if kind == "screen":
         marks = "".join(f'<b style="left:{x}%;top:{y}%">{i + 1}</b>' for i, (x, y) in enumerate(MARKS))
         return f'<div class="screen"><img src="{(SHOTS / SCREEN).as_uri()}">{marks}</div>'
-    if kind in ("sprites", "faces"):
+    if kind in ("sprites", "afloat", "faces"):
         out = ""
         for part in rest.split():
             name, _, words = part.partition(":")
@@ -211,6 +213,7 @@ td{padding:4px 4px;border-bottom:1px solid #dccba4;vertical-align:middle}tr:nth-
 .y0{color:#4e7a22}.y1{color:#a34a1c}.y2{color:#86640a}.y0,.y1,.y2{font-weight:bold;white-space:nowrap}
 figure{text-align:center}figure img{width:2.55in;border:2px solid #f4bd48;outline:2px solid #2c2260;display:block;margin:2px auto 5px}figcaption{font-size:7.4pt;font-style:italic;color:#5c4a5e}
 .row{display:flex;justify-content:space-around;background:#7d9a50;border:2px solid #2c2260;border-radius:4px;padding:3px}.row div{text-align:center;font-size:7pt;font-weight:bold;color:#fff;text-shadow:0 1px 1px #22301a}.row .sprite{width:.44in;height:.44in;margin:auto}
+.afloat{background:#34607f}
 .faces{background:none;border:0;padding:0}.faces div{color:#2a2036;text-shadow:none;font-size:8pt}.faces .sprite{width:.88in;height:.88in;border:2px solid #2c2260;margin-bottom:3px}
 .contents{list-style:none;padding:0;columns:2;column-gap:.25in;font-size:9pt}.contents li{display:flex;justify-content:space-between;border-bottom:1px dotted #a88;margin-bottom:.012in;break-inside:avoid}.contents b{color:#a8322a}
 .screen{position:relative;width:3.5in;margin:0 auto .1in!important}.screen img{width:100%;display:block;border:2px solid #f4bd48;outline:2px solid #2c2260}.screen b{position:absolute;transform:translate(-50%,-50%);width:.2in;height:.2in;border-radius:50%;background:#f4bd48;color:#2a1a2e;border:1.5px solid #2a1a2e;font:900 7.5pt/.17in Superclarendon,Rockwell,serif;text-align:center}

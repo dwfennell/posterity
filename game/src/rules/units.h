@@ -12,6 +12,7 @@ bool unit_is_soldier(int type);                             // fights on land; n
 int  unit_needs(int type);                       // the Good that makes it cheaper, or GOOD_NONE
 int  unit_capacity(int type);                               // how many it can carry
 bool unit_aboard(const Game *g, int unit);                  // being carried
+bool unit_crosses(const Game *g, const Unit *u);            // goes to sea without a boat: caravans and workers of who knows how
 int  unit_cargo(const Game *g, int boat, int after);        // the next unit it carries, or -1; start with -1
 int  unit_cargo_count(const Game *g, int boat);
 void unit_remove(Game *g, int unit);                        // and whoever it carries

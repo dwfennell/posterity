@@ -137,7 +137,7 @@ def write(path=MIND):
     with open('src/rules/ai_mind_numbers.h', 'w') as f:
         f.write('// Written by tools/learn.py: what the network of ai_mind.c has learned, 1024 to a one. The last of each row stands alone.\n'
                 f'static const int16_t MIND_IN[MIND_CELLS][MIND_FACTS + 1] = {{\n{rows(v[:split].reshape(CELLS, -1))}}};\n'
-                f'static const int16_t MIND_OUT[MIND_KINDS][MIND_CELLS + 1] = {{\n{rows(v[split:].reshape(KINDS, -1))}}};\n')
+                f'static const int16_t MIND_OUT[MIND_TAUGHT][MIND_CELLS + 1] = {{\n{rows(v[split:].reshape(KINDS, -1))}}};\n')
 
 
 def main():

@@ -11,6 +11,7 @@ static void goods_lie_on_land_that_suits_them(void)
         game_setup_world(&g, map, 4, 1, map % WORLDS);
         for (int y = 0; y < MAP_SIZE; y++) for (int x = 0; x < MAP_SIZE; x++) {
             const Tile *t = &g.tiles[y][x];
+            if (t->terrain == T_OCEAN) { count[t->good ? GOOD_SEA + t->good - 1 : 0]++; CHECK(!t->late && (!t->good || map_shallow(&g, x, y))); continue; }
             count[t->good]++;
             if (t->late) count[GOOD_LATE + t->late - 1]++;
             CHECK(!t->good || !t->late);
@@ -103,12 +104,15 @@ static void the_screens_tell(void)
     p.selected = -1;
     p.focus.cursor = (Point){30, 24};
     g.players[0].techs = ~0u;
-    for (int good = GOOD_WHEAT; good < GOODS; good++) {
+    for (int good = GOOD_WHEAT; good < GOOD_SEA; good++) {
         g.tiles[24][30].good = good < GOOD_LATE ? good : GOOD_NONE;
         g.tiles[24][30].late = good < GOOD_LATE ? 0 : good - GOOD_LATE + 1;
         player_info(&p, &g, line, sizeof line);
         CHECK_MSG(strlen(line) <= MENU_WIDTH && strstr(line, good == GOOD_WHEAT ? "food" : "cheaper"), "%s", line);
     }
+    g.tiles[24][30] = (Tile){.terrain = T_OCEAN, .sea = 1, .good = 1, .city = NO_CITY, .seen = 1};
+    player_info(&p, &g, line, sizeof line);
+    CHECK_MSG(strlen(line) <= MENU_WIDTH && strstr(line, "Fish"), "%s", line);
 }
 
 // Coal is in the land from the start, but does nothing for those who do not know it.

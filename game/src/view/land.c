@@ -20,7 +20,7 @@ bool land_for_houses(const Game *g, Point at)
 bool land_needs_work(const Game *g, Point at)
 {
     const Tile *t = &g->tiles[at.y][at.x];
-    return t->worked && !t->density && !(t->improved || t->fort) && t->city != NO_CITY && g->cities[t->city].owner == g->now && !land_for_houses(g, at);
+    return t->worked && t->terrain != T_OCEAN && !t->density && !(t->improved || t->fort) && t->city != NO_CITY && g->cities[t->city].owner == g->now && !land_for_houses(g, at);
 }
 
 LandMark land_mark(const Game *g, LandView v, int x, int y)
@@ -37,6 +37,7 @@ LandMark land_mark(const Game *g, LandView v, int x, int y)
 Yield land_dots(const Game *g, LandView v, Point at)
 {
     const Tile *t = &g->tiles[at.y][at.x];
+    if (t->terrain == T_OCEAN && !map_shallow(g, at.x, at.y)) return (Yield){0};
     return v.mode == LAND_WORK ? improve_yield(g, g->now, t, false) : tile_yield(g, g->now, t);
 }
 
@@ -67,7 +68,7 @@ bool land_card(const Game *g, Point at, TileCard *out)
         int city = city_reaching(g, at.x, at.y);
         if (city != NO_CITY && g->cities[city].owner == g->now) snprintf(out->user, sizeof out->user, "In reach of %s", city_name(g, city));
     }
-    if (!t->density && (map_buildable(g, at.x, at.y) || t->terrain == T_COAST)) out->gives = tile_yield(g, g->now, t);
+    if (!t->density && (map_buildable(g, at.x, at.y) || map_shallow(g, at.x, at.y))) out->gives = land_user(g, at) >= 0 ? city_yield(g, t->city, t) : tile_yield(g, g->now, t);
     if (!t->sea) out->cover = combat_cover(t) + (t->density ? HOUSES_PERCENT : 0);
     return true;
 }

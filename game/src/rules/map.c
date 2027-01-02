@@ -444,18 +444,20 @@ static void place(Game *g, uint32_t rng, int first, int end)
                     for (int x = left; x < left + GOOD_CELL && x < map_size; x++)
                     {
                         const Tile *t = &g->tiles[y][x];
-                        if (good_suits(good, t->terrain) && !t->good && !t->late && !t->density && !t->hut && !t->camp) fit[count++] = (Point){x, y};
+                        if ((good < GOOD_SEA ? good_suits(good, t->terrain) : map_shallow(g, x, y)) && !t->good && !t->late && !t->density && !t->hut && !t->camp) fit[count++] = (Point){x, y};
                     }
                 int pick = rng_below(&rng, GOOD_CELL * GOOD_CELL);
                 if (!any || count < 3) continue;
                 Point at = fit[pick % count];
                 if (good < GOOD_LATE) g->tiles[at.y][at.x].good = good;
-                else g->tiles[at.y][at.x].late = good - GOOD_LATE + 1;
+                else if (good < GOOD_SEA) g->tiles[at.y][at.x].late = good - GOOD_LATE + 1;
+                else g->tiles[at.y][at.x].good = good - GOOD_SEA + 1;
             }
 }
 
 void map_place_goods(Game *g) { place(g, g->seed ^ 0x600D5, GOOD_WHEAT, GOOD_LATE); }
-void map_place_late(Game *g) { place(g, g->seed ^ 0x1A7E5, GOOD_LATE, GOODS); }
+void map_place_late(Game *g) { place(g, g->seed ^ 0x1A7E5, GOOD_LATE, GOOD_SEA); }
+void map_place_sea(Game *g) { place(g, g->seed ^ 0xF154, GOOD_SEA, GOODS); }
 
 void map_generate(Game *g, uint32_t seed)
 {
@@ -473,4 +475,5 @@ void map_generate(Game *g, uint32_t seed)
     map_mark_sea(g);
     map_place_goods(g);
     map_place_late(g);
+    map_place_sea(g);
 }

@@ -62,13 +62,6 @@ bool caravan_knows(const Game *g, int player, int city)
     return c->owner < MAX_PLAYERS && g->players[player].relation[c->owner] != UNMET && tech_known(g, player, PORT_TECH) && city_dock(g, city, false, &dock);
 }
 
-bool caravan_sails(const Game *g, int player, Point from, int city)
-{
-    const Tile *t = &g->tiles[from.y][from.x];
-    Point dock;
-    return tech_known(g, player, PORT_TECH) && t->density && t->city != city && g->cities[t->city].owner == player && city_dock(g, t->city, false, &dock) && city_dock(g, city, false, &dock);
-}
-
 int caravan_help(const Game *g, int unit, int city)
 {
     const Unit *u = &g->units[unit];
@@ -145,13 +138,12 @@ int caravan_trips(const Game *g, int unit, Trip *out, int room)
     for (int i = 0; i < g->city_count; i++) {
         int gold = caravan_gold(g, unit, i), help = caravan_help(g, unit, i);
         if ((!gold && !help) || !caravan_knows(g, u->owner, i)) continue;
-        bool sails = gold && caravan_sails(g, u->owner, u->at, i);
         if (!looked) path_trade(g, u->owner, &u->at, 1, TRIP_LIMIT, field);
         looked = true;
         int way = way_to(g, i, field);
-        if (way == PATH_FAR && !sails) continue;
-        Trip t = {.city = i, .turns = sails ? 0 : (way + turn - 1) / turn};
-        if (help && way != PATH_FAR) {
+        if (way == PATH_FAR) continue;
+        Trip t = {.city = i, .turns = (way + turn - 1) / turn};
+        if (help) {
             t.help = true;
             t.amount = help;
             count = insert(out, count, room, t);
@@ -211,8 +203,7 @@ void caravan_go(Game *g, int unit)
     int city = g->tiles[u->goal.y][u->goal.x].city;
     int amount = city >= g->city_count ? 0 : u->order == ORDER_SUPPLY ? caravan_help(g, unit, city) : caravan_gold(g, unit, city);
     if (!amount) { u->order = ORDER_NONE; return; }         // a war, or the wonder is finished: ask again
-    bool sails = u->moves && u->order == ORDER_TRADE && caravan_sails(g, u->owner, u->at, city);
-    if (sails || walk_to(g, unit, city)) arrive(g, unit, city, amount);
+    if (walk_to(g, unit, city)) arrive(g, unit, city, amount);
 }
 
 void caravan_send(Game *g, int unit, int city, bool help)

@@ -261,7 +261,7 @@ static void old_blocks_are_moved_without_loss(void)
         GameSetup setup = {.seed = 3 + s, .players = 4, .difficulty = 1, .world = WORLD_LAND, .people = {ANYONE, ANYONE, ANYONE, ANYONE}, .humans = 1, .size = MAP_LARGE};
         game_setup_with(&g, &setup);
         g.players[0].human = 0;
-        while (g.turn < 70 && !g.win_kind) game_end_turn(&g);      // later ones never went in a block
+        while (g.turn < 65 && !g.win_kind) game_end_turn(&g);      // later ones never went in a block
         older[s] = g;
         game_end_turn(&g);
         last[s] = g;

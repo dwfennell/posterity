@@ -1295,6 +1295,15 @@ def galley(team):
     return outlined(o.img)
 
 
+def raft():
+    """The near side of a boat, drawn in front of whoever crosses the sea without one of ours."""
+    o = Obj()
+    hull(o, [(3, 23), (6, 25), (21, 30), (28, 28), (22, 31), (7, 28)],
+         [(2, 20), (6, 24), (20, 29), (30, 25), (26, 31), (18, 31), (8, 30), (4, 26)],
+         [(2, 20), (6, 24), (20, 29), (30, 25)])
+    return outlined(o.img)
+
+
 def war_galley(team):
     """Long and low: oars, a row of shields, and a ram."""
     o = Obj()
@@ -1719,6 +1728,17 @@ def good(kind):
         o.draw.line([(17, 26), (20, 25)], fill=PAL["STEEL_DK"])
         for a, b in (((18, 26), (21, 16)), ((25, 26), (22, 16)), ((19, 23), (24, 21)), ((24, 23), (20, 20))): o.draw.line([a, b], fill=PAL["WOOD"] if a[0] < 20 else PAL["WOOD_DK"])
         o.draw.line([(20, 15), (23, 15)], fill=PAL["THATCH_DK"])
+    elif kind == 6:                                 # three fish, one of them leaping
+        for x, y, leap in ((12, 23, 0), (20, 27, 0), (19, 19, 1)):
+            o.draw.polygon([(x - 3, y + leap), (x, y - 2), (x + 3, y - leap), (x, y + 1)], fill=PAL["STEEL"])
+            o.draw.line([(x - 2, y - 1 + leap), (x + 1, y - 2)], fill=PAL["SNOW"])
+            o.draw.line([(x - 5, y - 2 + leap), (x - 4, y), (x - 5, y + 2)], fill=PAL["STEEL_DK"])
+            o.draw.point([(x + 2, y - 1 - leap)], fill=PAL["INK"])
+    elif kind == 7:                                 # open shells, each with a pearl
+        for x, y in ((11, 24), (20, 20), (21, 28)):
+            o.draw.polygon([(x - 3, y - 2), (x - 1, y - 4), (x + 1, y - 4), (x + 3, y - 2), (x + 3, y)], fill=PAL["WALL_DK"])
+            o.draw.polygon([(x - 3, y), (x + 3, y), (x + 1, y + 2), (x - 1, y + 2)], fill=PAL["WALL"])
+            o.draw.rectangle([x, y - 2, x + 1, y - 1], fill=PAL["SNOW"])
     else:                                           # a low outcrop, red with rust: no outline, like the hills and rocks around it
         for x, y, r in ((23, 23, 4), (17, 26, 4), (25, 28, 3)):
             o.draw.polygon([(x - r, y), (x - r + 1, y - r + 1), (x - 1, y - r - 1), (x + 1, y - r), (x + r, y - 1), (x + r, y)], fill=PAL["ROCK_DK"])
@@ -2137,7 +2157,7 @@ def main():
         "scaffold": scaffold(),
         "cursor": cursor("CURSOR"), "cursor_holding": cursor("BANNER"),
         "mark_worked": mark("SNOW"), "shade0": shade(0), "shade1": shade(1), "plus": plus(), "rise": rise(), "mark_to_do": mark("MARK"), "ruins": ruins(), "fort": fort(), "castle": castle(), "camp": camp(), "village": village(),
-        "farm": farm(), "mine0": mine(0), "mine1": mine(1), "lumber0": lumber(0), "lumber1": lumber(1), "fishery": fishery(), "post": post(), "clash": clash(),
+        "farm": farm(), "mine0": mine(0), "mine1": mine(1), "lumber0": lumber(0), "lumber1": lumber(1), "fishery": fishery(), "raft": raft(), "post": post(), "clash": clash(),
     }
     for mask in range(16):
         sprites[f"river{mask}"] = ground(path(mask, RIVER))
@@ -2158,7 +2178,7 @@ def main():
             for size, make in zip(("huts", "houses", "dense"), sizes):
                 if age != "ancient_" or size != "huts":         # those are the same in the first two
                     sprites[f"{age}{size}{i}"] = make(i)
-    for i in range(6): sprites[f"good{i}"] = good(i)
+    for i in range(8): sprites[f"good{i}"] = good(i)
     for i in range(3):
         sprites[f"obj_mountain{i}"] = mountain(i)
     for i in range(21):

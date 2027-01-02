@@ -150,8 +150,19 @@ static void the_game_menu_says_so(void)
     CHECK_MSG(strstr(m.info[0], "Large land") && strlen(m.info[0]) <= MENU_WIDTH, "%s", m.info[0]);
 }
 
+// The font is narrower than this on average, so a line of this many letters stays inside the panel.
+static void the_ways_to_win_fit_the_page(void)
+{
+    WinBar bars[WAYS_TO_WIN];
+    world();
+    win_bars(&g, bars);
+    for (int w = 0; w < WAYS_TO_WIN; w++)
+        for (int i = 0; i < 2; i++) CHECK_MSG(strlen(bars[w].how[i]) <= 44, "%s", bars[w].how[i]);
+}
+
 int main(void)
 {
+    RUN(the_ways_to_win_fit_the_page);
     RUN(large_maps_are_as_good); RUN(a_usual_map_stays_inside_its_size); RUN(saves_bring_their_size_back);
     RUN(ways_lead_all_across); RUN(rivals_fill_a_large_land); RUN(it_is_chosen_before_the_game); RUN(the_game_menu_says_so); RUN(help_tells_what_wins_here);
     return FINISH();

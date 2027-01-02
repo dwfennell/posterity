@@ -22,7 +22,9 @@
 typedef enum { T_OCEAN, T_COAST, T_GRASS, T_PLAINS, T_FOREST, T_HILLS, T_MOUNTAIN } Terrain;
 typedef enum { WORLD_LAND, WORLD_ISLANDS, WORLD_CONTINENTS, WORLDS } World;      // saved games keep these numbers
 // Those from GOOD_LATE on are in the land from the start, but nobody sees them before the idea in GOOD_TECHS.
-typedef enum { GOOD_NONE, GOOD_WHEAT, GOOD_HORSES, GOOD_IRON, GOOD_SALTPETER, GOOD_COAL, GOOD_OIL, GOODS, GOOD_LATE = GOOD_SALTPETER } Good;
+typedef enum { GOOD_NONE, GOOD_WHEAT, GOOD_HORSES, GOOD_IRON, GOOD_SALTPETER, GOOD_COAL, GOOD_OIL,
+               GOOD_FISH, GOOD_PEARLS, GOODS, GOOD_LATE = GOOD_SALTPETER, GOOD_SEA = GOOD_FISH } Good;
+// Those from GOOD_SEA on are in the water, only feed whoever works the tile, and are never held or traded.
 typedef struct { int8_t x, y; } Point;
 
 typedef enum {
@@ -36,7 +38,7 @@ typedef enum {
 
 typedef enum {
     B_GRANARY, B_TEMPLE, B_BARRACKS, B_WALLS, B_LIBRARY, B_MARKET, B_WORKSHOP, B_MONUMENT,
-    B_AQUEDUCT, B_UNIVERSITY, B_BANK, B_LAUNCH, B_FACTORY, B_FLAK, B_POWER, B_HOSPITAL, B_EXCHANGE, B_LAB, B_SHIELD, BUILDING_TYPES
+    B_AQUEDUCT, B_UNIVERSITY, B_BANK, B_LAUNCH, B_FACTORY, B_FLAK, B_POWER, B_HOSPITAL, B_EXCHANGE, B_LAB, B_SHIELD, B_LIGHTHOUSE, BUILDING_TYPES
 } BuildingType;
 
 typedef enum {
@@ -86,7 +88,7 @@ typedef struct {
     uint8_t seen : 4, visible : 4;      // one bit for each player
     uint8_t city;           // whose houses stand here, or else who reaches this land, `worked` or not; or NO_CITY
     uint16_t claimed;       // built: order it was built in; ruins: turn it fell; rail: 1 + the city it was laid for; else 0
-    uint8_t good : 2;       // what can be found here, a Good
+    uint8_t good : 2;       // what can be found here, a Good; in water 1 + one from GOOD_SEA on, or 0
     uint8_t hut : 1, camp : 1;          // a village with a gift; where raiders come from
     uint8_t post : 1;                   // improved: a trading post, not the farm or mine that the land is good for
     uint8_t late : 2;                   // 1 + a Good from GOOD_LATE on, or 0; see good_seen
@@ -129,7 +131,12 @@ typedef struct {
     uint8_t wins : 4;                   // fights won; veteran: trained in a barracks, which counts as VETERAN_WINS of them
     Point goal;                         // for ORDER_GOTO and ORDER_ROUTE; for a caravan, the center of the city it goes to
     uint8_t home;                       // 1 + the city a caravan comes from, or 0
-    uint8_t squad;                      // three that joined and fight as one, see unit_join
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    uint8_t spare : 6, afloat : 1, squad : 1;       // squad stays the lowest bit, where games saved on cartridges have it
+#else
+    uint8_t squad : 1, afloat : 1, spare : 6;
+#endif
+    // squad: three that joined and fight as one, see unit_join; afloat: at sea on its own, without a boat of yours
 } Unit;
 
 typedef enum { RANK_RECRUIT, RANK_VETERAN, RANK_ELITE, RANKS } Rank;

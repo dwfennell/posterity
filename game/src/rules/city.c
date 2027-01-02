@@ -82,7 +82,16 @@ Yield tile_yield(const Game *g, int player, const Tile *t)
         y.food += GOOD_YIELD[good].food;
         y.production += GOOD_YIELD[good].production;
         y.trade += GOOD_YIELD[good].trade;
+        if (good == GOOD_FISH && tech_known(g, player, FISHING_TECH)) y.food += FISHING_MORE;
+        if (good == GOOD_PEARLS && tech_known(g, player, FISHING_TECH)) y.trade += FISHING_MORE;
     }
+    return y;
+}
+
+Yield city_yield(const Game *g, int city, const Tile *t)
+{
+    Yield y = tile_yield(g, g->cities[city].owner, t);
+    if (t->terrain == T_OCEAN && city_has(&g->cities[city], B_LIGHTHOUSE)) y.food += LIGHTHOUSE_FOOD;
     return y;
 }
 
@@ -137,12 +146,21 @@ static void find_owners(const Game *g, uint8_t owner[MAP_MAX][MAP_MAX])
         for (int v = -FIELD_RANGE; v <= FIELD_RANGE; v++)
             for (int u = -FIELD_RANGE; u <= FIELD_RANGE; u++) {
                 int tx = x + u, ty = y + v, d = u * u + v * v;
-                if (!map_inside(tx, ty) || g->tiles[ty][tx].terrain == T_OCEAN || g->tiles[ty][tx].density) continue;
+                if (!map_inside(tx, ty) || g->tiles[ty][tx].density) continue;
                 if (d > distance[ty][tx] || (d == distance[ty][tx] && city >= owner[ty][tx])) continue;
                 distance[ty][tx] = d;
                 owner[ty][tx] = city;
             }
     }
+    EACH_TILE(x, y) if (g->tiles[y][x].terrain == T_OCEAN && owner[y][x] != NO_CITY && !map_shallow(g, x, y)) owner[y][x] = NO_CITY;
+}
+
+static uint8_t reach[MAP_MAX][MAP_MAX];
+
+void city_hide_reach(Game *g)
+{
+    find_owners(g, reach);
+    EACH_TILE(x, y) if (!g->tiles[y][x].density) g->tiles[y][x].city ^= reach[y][x];
 }
 
 // Counts, for every city, the other cities it touches.
@@ -175,7 +193,7 @@ void workers_city(Game *g, int city)
         int soldier = g->player_count > 1 ? unit_soldier_at(g, (Point){x, y}) : -1;
         if (soldier >= 0 && at_war(g, c->owner, g->units[soldier].owner)) continue;
         int dx = x - c->center.x, dy = y - c->center.y;
-        choices[count++] = (Choice){{x, y}, tile_yield(g, c->owner, &g->tiles[y][x]), dx * dx + dy * dy + (city_middle(c, x, y) ? MIDDLE_LAST : 0)};
+        choices[count++] = (Choice){{x, y}, city_yield(g, city, &g->tiles[y][x]), dx * dx + dy * dy + (city_middle(c, x, y) ? MIDDLE_LAST : 0)};
     }
 
     int food = CENTER_YIELD.food - c->population, production = CENTER_YIELD.production + (helped[city] ? HELP_PRODUCTION : 0);
@@ -227,20 +245,19 @@ unsigned workers_times(void) { return times; }
 void workers_prepare(Game *g)
 {
     times++;
-    static uint8_t owner[MAP_MAX][MAP_MAX];
-    find_owners(g, owner);
+    find_owners(g, reach);
     EACH_TILE(x, y) {
         Tile *t = &g->tiles[y][x];
         if (t->density) continue;
         t->worked = 0;
-        t->city = owner[y][x];
+        t->city = reach[y][x];
     }
     find_touching(g);
     city_helpers(g, helped);
     memset(first_tile, 0xFF, sizeof first_tile);
     for (int n = map_size * MAP_MAX - 1; n >= 0; n--) {
-        int city = owner[n / MAP_MAX][n % MAP_MAX];
-        if (city == NO_CITY || !map_buildable(g, n % MAP_MAX, n / MAP_MAX)) continue;
+        int city = reach[n / MAP_MAX][n % MAP_MAX];
+        if (city == NO_CITY || g->tiles[n / MAP_MAX][n % MAP_MAX].terrain == T_MOUNTAIN) continue;
         next_tile[n] = first_tile[city];
         first_tile[city] = n;
     }
@@ -264,7 +281,7 @@ static bool suits(bool post, int from, int to)
 // The nearest house decides, as in find_owners.
 int city_reaching(const Game *g, int x, int y)
 {
-    if (!map_buildable(g, x, y) || g->tiles[y][x].density) return NO_CITY;
+    if ((!map_buildable(g, x, y) && !map_shallow(g, x, y)) || g->tiles[y][x].density) return NO_CITY;
     int best = NO_CITY, nearest = 0xFF;
     for (int v = -FIELD_RANGE; v <= FIELD_RANGE; v++)
         for (int u = -FIELD_RANGE; u <= FIELD_RANGE; u++) {
@@ -579,7 +596,7 @@ bool city_dock(const Game *g, int city, bool must_be_free, Point *out)
     EACH_NEAR(c, 1, x, y) {
         Point at = {x, y};
         int dx = x - c->center.x, dy = y - c->center.y, d = dx * dx + dy * dy;
-        if (!g->tiles[y][x].sea || d >= best || (must_be_free && unit_soldier_at(g, at) >= 0)) continue;
+        if (!g->tiles[y][x].sea || d >= best || (must_be_free && unit_at(g, at) >= 0)) continue;
         bool beside = false;
         for (int v = y - 1; v <= y + 1; v++)
             for (int u = x - 1; u <= x + 1; u++)
@@ -589,6 +606,13 @@ bool city_dock(const Game *g, int city, bool must_be_free, Point *out)
         *out = at;
     }
     return best < 1000;
+}
+
+bool city_by_water(const Game *g, int city)
+{
+    const City *c = &g->cities[city];
+    EACH_NEAR(c, FIELD_RANGE, x, y) if (g->tiles[y][x].terrain == T_OCEAN && g->tiles[y][x].city == city) return true;
+    return false;
 }
 
 const char *city_lacks(const Game *g, int city, int item)
@@ -617,7 +641,7 @@ bool city_can_make(const Game *g, int city, int item)
     if (ITEM_IS_WONDER(item)) return wonder_city(g, WONDER_OF(item)) < 0 && !wonder_in(g, city) && tech_known(g, c->owner, WONDERS_OF_THE_WORLD[WONDER_OF(item)].tech);
     if (ITEM_IS_PART(item)) return tech_known(g, c->owner, SHIP[item - ITEM_PART(0)].tech) && !space_has(g, c->owner, item - ITEM_PART(0)) && !city_lacks(g, city, item) && !space_made_elsewhere(g, city, item);
     if (item == ITEM_BUILDING(B_LAUNCH) && (space_city(g, c->owner) >= 0 || space_made_elsewhere(g, city, item))) return false;      // one is enough
-    if (!ITEM_IS_BUILDING(item)) return false;
+    if (!ITEM_IS_BUILDING(item) || (item == ITEM_BUILDING(B_LIGHTHOUSE) && !city_by_water(g, city))) return false;
     return !city_has(c, BUILDING_OF(item)) && tech_known(g, c->owner, building_info(g, c->owner, BUILDING_OF(item))->tech) && !city_lacks(g, city, item);
 }
 

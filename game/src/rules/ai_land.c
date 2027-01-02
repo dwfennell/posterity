@@ -245,7 +245,7 @@ static void list_around(const Game *g, int city)
         for (int x = x0; x <= x1; x++) {
             const Tile *t = &g->tiles[y][x];
             if (!t->worked || t->density || t->city != city) continue;
-            Yield y_ = tile_yield(g, c->owner, t);
+            Yield y_ = city_yield(g, city, t);
             if (!least || yield_total(y_) < least) least = yield_total(y_), least_worth = yield_worth(y_, to);
         }
     for (int y = y0; y <= y1; y++)
