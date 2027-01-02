@@ -255,7 +255,7 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #ifndef SQUAD_PERCENT
 #define SQUAD_PERCENT 75            // better, both ways
 #endif
-#define SQUAD_SHOTS 2               // times the damage from afar
+#define SQUAD_SHOTS 2               // times the damage from afar, and shots at one do so much less
 // Whoever wins this many fights becomes a veteran, and later elite. Percent better, both ways.
 #define VETERAN_WINS 2
 #define VETERAN_PERCENT 25

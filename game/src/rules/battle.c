@@ -65,7 +65,7 @@ static void work_out(const Game *g, int n, int state)
     int attack = combat_worn(f->full, f->damage), defense = combat_worn(full, hurt);
     if (f->shoots) {
         Shot *s = &b.table[n][state].shot;
-        int tenths = combat_shot(&g->units[f->unit], attack, defense);
+        int tenths = combat_shot(&g->units[f->unit], attack, defense, state < HEALTH && b.foe >= 0 ? &g->units[b.foe] : NULL);
         s->hurt = tenths / 10;
         s->less = (10 - tenths % 10) * SURE / SHOT_LUCK;
         s->more = 10 * SURE / SHOT_LUCK;

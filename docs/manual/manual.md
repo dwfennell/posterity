@@ -87,16 +87,16 @@ Choose **New game**. Left and right change a line, and START begins.
 
 - **Players** and **Rivals**: up to four in all.
 - **You lead** and **Rival**: press A to see what each people is good at.
-- **Difficulty**: Gentle, Fair or Hard. Rivals earn what you would. They blunder often on Gentle, less on Fair, never on Hard. None attack you before turn {GRACE0} on Gentle, {GRACE1} on Fair and {GRACE2} on Hard.
+- **Difficulty**: Gentle, Fair or Hard. Rivals earn what you would. Easier ones choose worse. None attack you before turn {GRACE0} on Gentle, {GRACE1} on Fair and {GRACE2} on Hard.
 - **Map type**, **size** and **number**: every number is a different world. Press A on it for a surprise.
 
 **Hints** come up when something is new. Z turns them off, and Realm in the menu brings them back.
 
 ## The menu
 
-Press L to open it. Left and right turn its pages. **Realm** has your research, trade, rule and *Save and leave*. **World** is a map of what you have seen. Z there shows your **history** as a chart, with a bar for each war, and only the land of rivals until the end.
+Press L to open it. Left and right turn its pages. **Realm** has your research, trade, rule and *Save and leave*. **World** is a map of what you have seen. Z there shows your **history** as a chart. Of rivals it has only the land, until the end.
 
-![Help on every part of the game](help.png)
+![Help: how near you are to each win](winning.png)
 
 # Your first turns
 
@@ -320,9 +320,9 @@ Everyone has {HEALTH} health. The two sides trade blows until one is gone. A hur
 
 # Squads, sieges and raiders
 
-**Three soldiers of a kind side by side can form a squad** once you know Feudalism, from the orders of one. It fights {SQUAD_PERCENT}% better and costs as much as three, but fills one tile or place in a boat.
+**Three soldiers of a kind side by side can form a squad** once you know Feudalism. It fights {SQUAD_PERCENT}% better, shots hurt it half as much, and it takes up one tile. It costs as much as three.
 
-**To take a city**, beat the soldier at its center, then the townsfolk, who fight better the more their people know. Catapults, cannon and artillery wear them down, but someone has to walk in. The city loses its walls, a quarter of its people and perhaps some buildings.
+**To take a city**, beat the soldier at its center, then the townsfolk, who fight better the more their people know. Catapults, cannon and artillery wear them down. Someone has to walk in. The city loses its walls, a quarter of its people and perhaps some buildings.
 
 **Soldiers on enemy houses burn them down.** They bring home {PLUNDER_GOLD} gold for each. Meet them outside the town.
 
@@ -376,7 +376,7 @@ Take a city and its building becomes the common kind again. So do workers that y
 
 # Governments
 
-Everyone starts as a Chiefdom. Change on the **Rule** page of the menu, once you know how.
+Everyone starts as a Chiefdom. Change on the **Rule** page of the menu, once you know how. It shows what each would do for your gold and science now.
 
 {table governments}
 

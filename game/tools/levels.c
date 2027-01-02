@@ -1,4 +1,5 @@
-// Two rivals of an easier level against two of a harder one, over many games. See levels.sh.
+// Two rivals of an easier level against two of a harder one, over many games. See levels.sh, and rule.sh, which has two
+// that follow a rule against two that do not. Each world is played twice with the seats changed: some seats are better.
 #include <stdio.h>
 #include <stdlib.h>
 #include "../src/rules/game.h"
@@ -25,8 +26,9 @@ int main(int argc, char **argv)
     int world = atoi(argv[1]), first = atoi(argv[2]), games = atoi(argv[3]), won = 0;
     long cities[2] = {0}, people[2] = {0};
     easy = atoi(argv[4]), hard = atoi(argv[5]);
-    for (int seed = first; seed < first + games; seed++) {
-        shift = seed % 2;
+    for (int n = 0; n < games; n++) {
+        int seed = first + n / 2;
+        shift = n % 2;
         game_setup_with(&g, &(GameSetup){.seed = seed, .players = 4, .difficulty = 1, .world = tool_world(world), .size = tool_size(world), .people = {ANYONE, ANYONE, ANYONE, ANYONE}});
         g.players[0].human = 0;
         while (!g.win_kind) {

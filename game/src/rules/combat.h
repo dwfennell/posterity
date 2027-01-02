@@ -21,7 +21,7 @@ int combat_town_guess(const Game *g, int city, int player);      // the same for
 int  combat_worn(int full, int damage);                             // strength when hurt, at least 1
 int  combat_rounds(int damage);                                     // to lose before it falls
 int  combat_round_chance(int attack, int defense);                  // in 1000, that the attacker wins one
-int  combat_shot(const Unit *u, int attack, int defense);           // tenths of a point, before the luck
+int  combat_shot(const Unit *u, int attack, int defense, const Unit *hit);      // tenths of a point, before the luck; `hit` may be NULL
 FightResult combat_attack(Game *g, int unit, Point at);
 void combat_burn(Game *g);                      // enemies on outer tiles burn houses
 

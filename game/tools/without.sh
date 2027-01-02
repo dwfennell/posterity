@@ -1,6 +1,6 @@
 #!/bin/bash
 # What is each habit of the rivals worth? Two that go without it meet two complete ones, over many games.
-#   [LEVEL=2] [GAMES=180] [FIRST=1] [JOBS=12] [WORLDS="0 1 4"] tools/without.sh ["name|edit;;edit"]...
+#   [LEVEL=2] [GAMES=180] [FIRST=1] [JOBS=12] [WORLDS="0 1 4"] tools/without.sh [name, or "name|edit;;edit"]...
 # An edit is a sed command, tried on a copy of the rivals' files, with two semicolons between them. Without one, those in without.txt.
 # Under 50%: they miss it. About 50%: it does not help them win, though it may make them livelier or more alike people.
 # GAMES is for each world. With 540 in all a result is good to about 4 points, and of forty tries two are off by more,
@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.." || exit 1
 out=build/without games=$(((${GAMES:-180} + 5) / 6)) first=${FIRST:-1} flags="-std=gnu17 -O2 -w -Isrc -Isrc/rules"
 rm -rf $out; mkdir -p $out/full
 if [ $# = 0 ]; then while IFS= read -r line; do [[ -z $line || $line == "#"* ]] || set -- "$@" "$line"; done < tools/without.txt; fi
+# A name alone stands for the line in without.txt that begins with it.
+for v; do shift; [[ $v == *"|"* ]] || { v=$(grep "^$v|" tools/without.txt) || { echo "no such habit" >&2; exit 1; }; }; set -- "$@" "$v"; done
 # The names of one side's functions are hidden, so that the two do not mix.
 side() {        # <folder> <prefix>
     for f in "$1"/*.c; do /usr/bin/cc $flags -Dai_start=$2_ai_start -Dai_step=$2_ai_step -c "$f" -o "${f%.c}.o" || return 1; done

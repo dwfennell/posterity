@@ -136,6 +136,10 @@ The rules make no N64 calls, so they can be tested without an emulator:
     game/tools/balance.sh           # who wins, and how, when rivals play each other
     game/tools/peoples.sh           # how differently the twelve peoples play
     game/tools/match.sh             # do they play better than in the last commit?
+    game/tools/without.sh           # what is each habit of the rivals worth?
+    game/tools/levels.sh            # how much easier are Gentle and Fair?
+    game/tools/play.sh              # play by hand, and see what a Hard rival would do in your seat
+    game/tools/learn.py             # teach the rivals' small network (needs torch)
     game/tools/n64check.sh          # builds and tries everything on the N64 side, in 10 minutes
     game/tools/read_save.sh <save>  # how the games in a save from a cartridge are going
     game/tools/play.sh              # play a game by hand from the command line, against rivals

@@ -294,6 +294,17 @@ static void three_of_a_kind_form_a_squad(void)
     CHECK(combat_attack_strength(&g, a, (Point){22, 20}) > before && !unit_can_join(&g, a));
 }
 
+// Three share the hurt, as the three of them shoot harder.
+static void shots_hurt_a_squad_less(void)
+{
+    world();
+    settle_at(1, 40, 40);
+    int gun = put(U_CATAPULT, 0, 20, 20), foe = put(U_SWORDSMAN, 1, 21, 20);
+    int alone = combat_shot(&g.units[gun], 500, 500, &g.units[foe]);
+    g.units[foe].squad = 1;
+    CHECK(combat_shot(&g.units[gun], 500, 500, &g.units[foe]) == alone / SQUAD_SHOTS);
+}
+
 static int upkeep_of_three(bool joined)
 {
     world();
@@ -338,6 +349,6 @@ int main(void)
     RUN(taking_a_city_brings_gold_and_breaks_its_walls); RUN(every_defense_bonus_counts);
     RUN(shooting_never_takes_a_city); RUN(enemies_burn_outer_houses); RUN(workers_change_sides); RUN(losing_the_last_city_ends_a_player);
     RUN(townsfolk_have_the_arms_their_people_know); RUN(artillery_breaks_cities);
-    RUN(three_of_a_kind_form_a_squad); RUN(a_squad_costs_as_much_as_three); RUN(a_squad_is_worth_about_three);
+    RUN(three_of_a_kind_form_a_squad); RUN(shots_hurt_a_squad_less); RUN(a_squad_costs_as_much_as_three); RUN(a_squad_is_worth_about_three);
     return FINISH();
 }

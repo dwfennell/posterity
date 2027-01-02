@@ -137,9 +137,9 @@ int combat_round_chance(int attack, int defense)
     return a + d ? (int)(a * 1000 / (a + d)) : 500;
 }
 
-int combat_shot(const Unit *u, int attack, int defense)
+int combat_shot(const Unit *u, int attack, int defense, const Unit *hit)
 {
-    int d = attack * SHOT_MAX * 10 / (attack + defense) * (u->squad ? SQUAD_SHOTS : 1);
+    int d = attack * SHOT_MAX * 10 / (attack + defense) * (u->squad ? SQUAD_SHOTS : 1) / (hit && hit->squad ? SQUAD_SHOTS : 1);
     return d < 10 ? 10 : d;
 }
 
@@ -147,7 +147,7 @@ int combat_odds(const Game *g, int unit, Point at)
 {
     int attack = combat_attack_strength(g, unit, at);
     int defense = combat_defense_strength(g, g->units[unit].type, at);
-    if (unit_of(g, &g->units[unit])->range > 1) return combat_shot(&g->units[unit], attack, defense);
+    if (unit_of(g, &g->units[unit])->range > 1) { int hit = unit_soldier_at(g, at); return combat_shot(&g->units[unit], attack, defense, hit >= 0 ? &g->units[hit] : NULL); }
     int win = combat_rounds(defender_damage(g, at)), lose = combat_rounds(g->units[unit].damage);
     int p = combat_round_chance(attack, defense);
     int chance[HEALTH + 1][HEALTH + 1];             // [rounds to win][rounds to lose], in 1/1000
@@ -218,7 +218,7 @@ FightResult combat_attack(Game *g, int unit, Point at)
     if (soldier >= 0) g->units[soldier].acted = 1;
 
     if (unit_of(g, u)->range > 1) {
-        int damage = (combat_shot(u, attack, defense) + (int)(rng_next(&g->rng) % SHOT_LUCK)) / 10;
+        int damage = (combat_shot(u, attack, defense, soldier >= 0 ? &g->units[soldier] : NULL) + (int)(rng_next(&g->rng) % SHOT_LUCK)) / 10;
         // A city is never taken from afar; someone has to walk in.
         int most = soldier >= 0 ? HEALTH : HEALTH - 1;
         *hurt = *hurt + damage > most ? most : *hurt + damage;

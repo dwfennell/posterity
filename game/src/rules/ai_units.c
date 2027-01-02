@@ -204,11 +204,12 @@ bool ai_safe_to_leave(const Game *g, int unit, Point enemy)
     return foe >= 0 && danger <= unit_of(g, &g->units[foe])->attack * (HEALTH - g->units[foe].damage / 2) / HEALTH;
 }
 
-// With two of its kind beside it. A guard may take in others, but never leaves its post for them.
+// With two of its kind beside it. Only when they go by sea, where each place in a boat counts: three who stay apart can
+// hold three places, and strike three times. A guard may take in others, but never leaves its post for them.
 static bool join_up(Game *g, int unit)
 {
     int mates[SQUAD_MATES];
-    if (!unit_can_join(g, unit)) return false;
+    if (!ai.overseas || !unit_can_join(g, unit)) return false;
     unit_mates(g, unit, mates);
     for (int i = 0; i < SQUAD_MATES; i++) if (!ai_is_army(g, mates[i])) return false;
     return unit_join(g, unit);
@@ -219,7 +220,7 @@ static bool find_mates(Game *g, int unit)
 {
     static PathField field;
     const Unit *u = &g->units[unit];
-    if (u->squad || !tech_known(g, u->owner, SQUAD_TECH)) return false;
+    if (!ai.overseas || u->squad || !tech_known(g, u->owner, SQUAD_TECH)) return false;
     int first = NO_UNIT, count = 0;
     for (int i = 0; i < g->unit_count; i++) {
         const Unit *o = &g->units[i];

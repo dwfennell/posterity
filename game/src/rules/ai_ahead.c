@@ -21,6 +21,8 @@ static int turns_away(const Game *g, int unit, Point to)
     return away <= 0 ? 0 : away * 5 / (4 * moves);          // no way is quite straight
 }
 
+static const Unit *known(const Game *g, int unit) { return unit >= 0 ? &g->units[unit] : NULL; }      // not one it only guesses at
+
 static int worn(int full, int hurt) { return combat_worn(full, hurt / 10); }
 
 // Wounds in tenths that the winner of a fight takes, or -1 if the attacker is likely to lose.
@@ -74,7 +76,7 @@ int ai_ahead(const Game *g, int city)
                 if ((UNITS[m->type].range > 1) == round || m->hurt >= TIRED) continue;
                 uint8_t *hurt = holder >= 0 ? &foes[holder].hurt : NULL;
                 int wound = hurt ? *hurt : town_hurt, attack = worn(m->attack, m->hurt), defense = worn(hurt ? foes[holder].defense : town, wound);
-                if (!round) wound += combat_shot(&g->units[m->unit], attack, defense) + 5;
+                if (!round) wound += combat_shot(&g->units[m->unit], attack, defense, known(g, holder < 0 ? NO_UNIT : foes[holder].unit)) + 5;
                 else {
                     int taken = fight(attack, m->hurt, defense, wound);
                     if (taken < 0) continue;
@@ -103,7 +105,7 @@ int ai_ahead(const Game *g, int city)
             }
             if (prey < 0) break;
             Man *m = &ours[prey];
-            if (UNITS[f->type].range > 1) m->hurt += combat_shot(&g->units[f->unit], worn(f->attack, f->hurt), weakest) + 5;
+            if (UNITS[f->type].range > 1) m->hurt += combat_shot(&g->units[f->unit], worn(f->attack, f->hurt), weakest, known(g, m->unit)) + 5;
             else {
                 int taken = fight(worn(f->attack, f->hurt), f->hurt, weakest, m->hurt);
                 if (taken < 0) continue;
