@@ -1553,56 +1553,55 @@ def bomber(team):
 
 
 def stealth(team):
-    """A flying wing, all one dark triangle with a saw-toothed back, after the B-2."""
+    """A flying wing after the B-2, dark, with a saw-toothed back. It comes toward us: from any other side it is hard to make out."""
     o = Obj()
-    light, dark = PAL[f"TEAM{team}"], PAL[f"TEAM{team}_DK"]
-    o.draw.polygon([(9, 29), (20, 25), (29, 28), (20, 31)], fill=PAL["SHADOW"])
-    o.draw.polygon([(29, 17), (15, 1), (12, 1), (14, 7), (10, 7), (12, 12), (7, 12), (9, 16), (4, 17), (6, 20), (2, 23), (4, 25)], fill=PAL["STEEL_DK"])
-    o.draw.polygon([(29, 17), (15, 1), (13, 1), (16, 9), (13, 9), (16, 14), (22, 17)], fill=PAL["STEEL"])        # the far wing catches the light
-    o.draw.line([(28, 18), (4, 25)], fill=PAL["INK"])
-    o.draw.polygon([(14, 14), (20, 13), (26, 16), (20, 18)], fill=PAL["STONE_DK"])
-    o.draw.line([(21, 15), (24, 16)], fill=PAL["SNOW"])
-    o.draw.line([(14, 3), (18, 7)], fill=light, width=2)
-    o.draw.line([(6, 22), (11, 20)], fill=light, width=2)
-    o.draw.line([(7, 23), (12, 21)], fill=dark)
+    light = PAL[f"TEAM{team}"]
+    wing = [(12, 0), (-5, 26), (-9, 24), (-3, 14), (-9, 7), (-5, 3), (-10, 0)]         # the right one, from the nose around: forward, sideways
+    both = wing + [(f, -r) for f, r in reversed(wing)]
+    def at(f, r): return (round(15.5 - 0.58 * r), round(11 + 0.49 * f))
+    o.draw.polygon([(round(16 + (x - 16) * 0.65), round(28 + (y - 11) * 0.3)) for x, y in (at(*p) for p in both)], fill=PAL["SHADOW"])
+    o.draw.polygon([at(*p) for p in both], fill=PAL["STEEL_DK"])
+    for side in (1, -1):
+        o.draw.line([at(11, side / 2), at(-4, 25 * side)], fill=PAL["STEEL"])
+        o.draw.polygon([at(f, r * side) for f, r in ((0, 17), (-5, 26), (-9, 24), (-5, 16))], fill=light)
+    o.draw.polygon([at(*p) for p in ((8, 0), (4, 3), (-5, 2), (-5, -2), (4, -3))], fill=PAL["STEEL"])
+    x, y = at(6.5, 0)
+    o.draw.line([(x - 1, y), (x + 1, y)], fill=PAL["INK"])
     return outlined(o.img)
 
 
 def armor(team):
-    """Lower and wider than the older tank, with a flat wedge of a turret and a longer gun, after the M1."""
+    """Lower and wider than the older tank: wheels under a skirt, a sloping front, a flat turret and a long gun, after the M1."""
     o = Obj()
-    o.draw = Smaller(o, 0.87)
     light, dark = PAL[f"TEAM{team}"], PAL[f"TEAM{team}_DK"]
-    o.poly("SHADOW", (0.0, 0.15), (1.0, 0.15), (1.0, 0.9), (0.0, 0.9))
-    o.draw.polygon([(2, 20), (13, 14), (29, 21), (29, 25), (18, 30), (2, 23)], fill=PAL["INK"])
-    o.draw.polygon([(2, 19), (18, 26), (18, 30), (2, 23)], fill=PAL["STEEL_DK"])                                # the near track
-    for i in range(5): o.draw.rectangle([4 + i * 3, 22 + i * 3 // 2, 5 + i * 3, 23 + i * 3 // 2], fill=PAL["STEEL"])
-    o.draw.polygon([(2, 18), (18, 25), (18, 27), (2, 20)], fill=dark)                                           # its skirt
-    o.draw.polygon([(18, 25), (29, 20), (29, 22), (18, 27)], fill=dark)
-    o.draw.polygon([(2, 18), (13, 13), (29, 20), (18, 25)], fill=light)
-    o.draw.polygon([(5, 17), (11, 11), (20, 12), (26, 17), (18, 21), (6, 19)], fill=PAL["INK"])                  # turret: a wedge, in its own shadow
-    o.draw.polygon([(6, 16), (17, 18), (24, 15), (24, 17), (17, 20), (7, 18)], fill=dark)
-    o.draw.polygon([(6, 14), (11, 10), (19, 11), (24, 15), (17, 18), (7, 16)], fill=light)
-    o.draw.line([(21, 16), (31, 20)], fill=PAL["INK"], width=2)
-    o.draw.line([(21, 15), (31, 19)], fill=PAL["STEEL"])
-    o.draw.rectangle([11, 10, 13, 12], fill=PAL["STEEL_DK"]); o.draw.rectangle([16, 11, 18, 13], fill=PAL["STEEL_DK"])
-    o.draw.line([(8, 13), (8, 6)], fill=PAL["STEEL_DK"])
+    o.poly("SHADOW", (0.05, 0.2), (1.0, 0.2), (1.0, 0.95), (0.05, 0.95))
+    o.draw.polygon([(2, 21), (13, 15), (28, 22), (28, 25), (17, 30), (2, 24)], fill=PAL["INK"])
+    for i in range(5): o.draw.rectangle([3 + i * 3, 23 + i * 3 // 2, 4 + i * 3, 24 + i * 3 // 2], fill=PAL["STONE_DK"])
+    o.draw.polygon([(2, 18), (17, 25), (17, 27), (2, 20)], fill=PAL["STEEL"])                                   # the skirt
+    for x in (6, 11): o.draw.line([(x, 20 + (x - 6) // 2), (x, 22 + (x - 6) // 2)], fill=PAL["STEEL_DK"])
+    o.draw.polygon([(17, 25), (28, 20), (28, 23), (17, 28)], fill=dark)
+    o.draw.polygon([(2, 18), (13, 13), (28, 20), (17, 25)], fill=light)
+    o.draw.polygon([(5, 15), (15, 19), (21, 17), (22, 18), (15, 21), (5, 17)], fill=PAL["INK"])                 # the turret, on its own shadow
+    o.draw.polygon([(5, 13), (15, 17), (22, 14), (22, 16), (15, 19), (5, 15)], fill=dark)
+    o.draw.polygon([(5, 13), (10, 10), (17, 10), (22, 14), (15, 17)], fill=light)
+    o.draw.line([(20, 15), (30, 20)], fill=PAL["INK"], width=3)
+    o.draw.line([(20, 14), (30, 19)], fill=PAL["SNOW"])
+    o.draw.rectangle([10, 11, 12, 12], fill=PAL["STEEL_DK"]); o.draw.rectangle([15, 12, 16, 13], fill=PAL["INK"])
     return outlined(o.img)
 
 
 def nuke(team):
-    """A slim white missile, just off the ground on its fire, after the Minuteman."""
+    """A missile with a dark tip and wide fins, just off the ground on its fire."""
     o = Obj()
     light, dark = PAL[f"TEAM{team}"], PAL[f"TEAM{team}_DK"]
-    o.draw.ellipse([8, 25, 24, 31], fill=PAL["SHADOW"])
-    for x, y, r in ((10, 27, 3), (21, 27, 3), (16, 28, 4)): o.draw.ellipse([x - r, y - r + 1, x + r, y + r - 1], fill=PAL["SNOW"])
-    o.draw.polygon([(14, 21), (18, 21), (20, 27), (16, 30), (12, 27)], fill=PAL["BRICK"])
-    o.draw.polygon([(15, 21), (17, 21), (18, 25), (16, 28), (14, 25)], fill=PAL["MARK"])
-    o.draw.rectangle([13, 7, 18, 20], fill=PAL["SNOW"]); o.draw.rectangle([17, 7, 18, 20], fill=PAL["STEEL"])
-    o.draw.polygon([(13, 7), (15, 1), (16, 1), (18, 7)], fill=PAL["STEEL_DK"]); o.draw.line([(15, 2), (14, 6)], fill=PAL["STEEL"])
-    o.draw.rectangle([13, 9, 18, 11], fill=light); o.draw.rectangle([17, 9, 18, 11], fill=dark)
-    o.draw.line([(13, 15), (18, 15)], fill=PAL["INK"])
-    o.draw.polygon([(13, 16), (10, 21), (13, 20)], fill=light); o.draw.polygon([(18, 16), (21, 21), (18, 20)], fill=dark)
+    o.draw.ellipse([9, 27, 23, 31], fill=PAL["SHADOW"])
+    o.draw.polygon([(14, 22), (18, 22), (19, 25), (16, 30), (13, 25)], fill=PAL["BRICK"])
+    o.draw.polygon([(15, 22), (17, 22), (17, 25), (16, 28), (15, 25)], fill=PAL["MARK"])
+    o.draw.rectangle([13, 8, 18, 21], fill=PAL["SNOW"]); o.draw.rectangle([16, 8, 17, 21], fill=PAL["STEEL"]); o.draw.line([(18, 8), (18, 21)], fill=PAL["STEEL_DK"])
+    o.draw.polygon([(13, 8), (15, 1), (16, 1), (18, 8)], fill=PAL["INK"]); o.draw.line([(15, 2), (14, 7)], fill=PAL["STEEL"])
+    o.draw.rectangle([13, 10, 17, 13], fill=light); o.draw.rectangle([17, 10, 18, 13], fill=dark)
+    o.draw.polygon([(12, 16), (8, 22), (8, 24), (12, 21)], fill=light); o.draw.polygon([(19, 16), (23, 22), (23, 24), (19, 21)], fill=dark)
+    o.draw.line([(16, 18), (16, 23)], fill=light); o.draw.line([(17, 18), (17, 23)], fill=dark)
     return outlined(o.img)
 
 

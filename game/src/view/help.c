@@ -48,14 +48,7 @@ void help_page(HelpPage *p, const Game *g, int topic)
         say(p, "Make settlers when a city has %d people. %d go along.", SETTLER_CITY_MIN, SETTLER_PEOPLE);
         say(p, "Visit villages first: each has a gift.");
         break;
-    case HELP_WINNING:
-        say(p, "Dominion: %d%% of the land for %d turns.", players_dominion(g), DOMINION_TURNS);
-        say(p, "Conquest: every capital (*).");
-        say(p, "Space: a Launch Site and %d parts. Hold that city %d turns!", SHIP_PARTS, SHIP_TURNS);
-        say(p, "Trade League: with %s, offices in %d%% of all foreign cities for %d turns. Caravans open them.", TECHNOLOGIES[LEAGUE_TECH].name, LEAGUE_PERCENT, LEAGUE_TURNS);
-        say(p, "Score: the best on turn %d.", LAST_TURN);
-        say(p, "Rivals can win too!");
-        break;
+    case HELP_WINNING: break;       // drawn as bars: win_bars in book_pages.c
     case HELP_CITIES:
         say(p, "A city makes one thing at a time. Put the cursor on it and press A.");
         say(p, "In a hurry? Buy it with gold.");

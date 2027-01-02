@@ -40,7 +40,7 @@
 #define AUTO_SIZE 0
 #endif
 
-typedef enum { SIGHT_NONE, SIGHT_VILLAGE, SIGHT_CAMP, SIGHT_RAIDER, SIGHT_GOOD, SIGHT_LATE_GOOD, SIGHT_ROAD, SIGHT_POST, SIGHT_TIES, SIGHT_CROWD, SIGHT_FORT, SIGHT_LAWS, SIGHT_GALLEON, SIGHT_IRONCLAD, SIGHT_WONDER, SIGHT_GREAT, SIGHT_CARAVAN, SIGHT_HOME, SIGHT_RAIL, SIGHT_SQUAD, SIGHT_AIR, SIGHT_FLEET, SIGHT_SHIP, SIGHT_LAUNCH, SIGHT_LEAGUE, SIGHT_STANDINGS, SIGHT_ENDING } Sight;
+typedef enum { SIGHT_NONE, SIGHT_VILLAGE, SIGHT_CAMP, SIGHT_RAIDER, SIGHT_GOOD, SIGHT_LATE_GOOD, SIGHT_ROAD, SIGHT_POST, SIGHT_TIES, SIGHT_CROWD, SIGHT_FORT, SIGHT_LAWS, SIGHT_GALLEON, SIGHT_IRONCLAD, SIGHT_WONDER, SIGHT_GREAT, SIGHT_CARAVAN, SIGHT_HOME, SIGHT_RAIL, SIGHT_SQUAD, SIGHT_AIR, SIGHT_NUKE, SIGHT_FLEET, SIGHT_SHIP, SIGHT_LAUNCH, SIGHT_LEAGUE, SIGHT_STANDINGS, SIGHT_ENDING } Sight;
 
 typedef struct {
     float at;               // seconds since power-on, or with SIGHTS since the last step
@@ -118,6 +118,7 @@ static const AutoStep AUTO_STEPS[] = {
     REST(75, 0, "menus"), {0.3f, "standings", .find = SIGHT_STANDINGS}, {0.8f, "standings", .shot = true}, {0.4f, "go-on", .a = true}, {0.3f, "ties", .find = SIGHT_TIES}, {0.8f, "demand", .shot = true}, {0.4f, "refuse", .b = true}, {0.6f, "close", .b = true}, {0.4f, "close", .b = true}, {0.4f, "close", .b = true}, {0.5f, "menu", .l = true}, {0.6f, "game-menu", .shot = true}, {1, "still"}, PAGES,
     {1.2f, "back", .b = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true}, {0.5f, "crowd", .find = SIGHT_CROWD}, {0.5f, "orders", .a = true}, {0.6f, "too-close", .shot = true}, {0.5f, "back", .b = true},
     {0.4f, "air", .find = SIGHT_AIR}, {1, "air-aim", .shot = true}, {1, "strike", .a = true}, {0.35f, "air-strike", .shot = true}, {2, "still"},
+    {0.4f, "nuke", .find = SIGHT_NUKE}, {1, "nuke-aim", .shot = true}, {1, "drop", .a = true}, {1.5f, "nuke-after", .shot = true}, {1, "still"},
     {0.4f, "fleet", .find = SIGHT_FLEET}, {1, "air-fleet", .shot = true}, {0.5f, "orders", .a = true}, {0.6f, "air-orders", .shot = true}, {0.5f, "back", .b = true}, {0.4f, "back", .b = true},
     {0.5f, "menu", .l = true}, {0.5f, "tree", .a = true}, {0.8f, "air-tree", .shot = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true},
     {0.5f, "menu", .l = true}, {0.4f, "still"}, RIGHT, {0.4f, "still"}, RIGHT, {0.5f, "city", .a = true}, {0.5f, "still"}, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, {0.6f, "city-modern", .shot = true}, {0.4f, "still"}, RIGHT, {0.6f, "city-modern-built", .shot = true}, {0.5f, "back", .b = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true}, {0.4f, "back", .b = true},
@@ -408,7 +409,29 @@ static void autoplay_look(Game *g, Player *p)
         auto_find = 0;
         return;
     }
-    if (auto_find == SIGHT_AIR) {                    // a bomber about to fly from a city by the sea, and a fleet beside it
+    if (auto_find == SIGHT_NUKE) {                   // a nuke about to fall on the nearest city of a rival, which has a shield
+        int from = -1, to = -1, least = 9999;
+        for (int i = 0; i < g->city_count; i++)
+            for (int j = 0; j < g->city_count && !g->cities[i].owner; j++) {
+                int dx = g->cities[i].center.x - g->cities[j].center.x, dy = g->cities[i].center.y - g->cities[j].center.y;
+                if (g->cities[j].owner == 1 && dx * dx + dy * dy < least) least = dx * dx + dy * dy, from = i, to = j;
+            }
+        auto_find = 0;
+        if (to < 0) return;
+        Point base = g->cities[from].center, at = g->cities[to].center;
+        city_add(&g->cities[to], B_SHIELD);
+        for (int y = at.y - 2, left = 2; y <= at.y + 2; y++)
+            for (int x = at.x - 2; x <= at.x + 2; x++)
+                if (left && map_inside(x, y) && !g->tiles[y][x].sea && !g->tiles[y][x].density && unit_at(g, (Point){x, y}) < 0) unit_add(g, U_ARMOR, 1, (Point){x, y}), left--;
+        p->selected = unit_add(g, U_NUKE, 0, base);
+        g->units[p->selected].moves = 1;
+        unit_reveal(g, 0, at, 3);
+        p->plan = (Plan){.step = {{at.x - base.x, at.y - base.y}}, .count = 1};
+        p->screen = SCREEN_MAP, p->moving_on = p->asked = 0;
+        focus_set(&p->focus, at);
+        return;
+    }
+    if (auto_find == SIGHT_AIR) {                    // a stealth bomber about to fly from a city by the sea, and a fleet beside it
         static const uint8_t SHIPS[] = {U_CARRIER, U_BATTLESHIP, U_DESTROYER, U_TRANSPORT};
         Point base = {0}, foe = {0};
         int least = 9999, ships = 0;
@@ -429,7 +452,7 @@ static void autoplay_look(Game *g, Player *p)
         g->players[0].relation[1] = g->players[1].relation[0] = WAR;
         g->players[0].techs = g->players[0].late_techs = ~0u, g->players[0].researching = K_FLIGHT;
         unit_add(g, U_FIGHTER, 0, base);
-        p->selected = unit_add(g, U_BOMBER, 0, base);
+        p->selected = unit_add(g, U_STEALTH, 0, base);
         g->units[p->selected].moves = 1;
         units_see(g);
         unit_reveal(g, 0, foe, 1);

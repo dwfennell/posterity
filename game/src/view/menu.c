@@ -526,7 +526,6 @@ void menu_wonders(Menu *m, const Game *g)
         else menu_add(m, w, true, "%s\tneeds %s", b->name, TECHNOLOGIES[b->tech].name);
     }
     menu_move(m, 0);
-    SAY(m->note, "%s.", WONDERS_OF_THE_WORLD[m->lines[m->at].value].help);
     SAY(m->foot, "B:close");
 }
 
@@ -543,9 +542,6 @@ void menu_government(Menu *m, const Game *g)
         else menu_add(m, i, government_can_change(g, g->now, i), "%s", name);
     }
     menu_move(m, 0);
-    const GovernmentInfo *t = &GOVERNMENT[m->lines[m->at].value];
-    SAY(m->info[0], "Good: %s", t->good);
-    SAY(m->info[1], "Bad:  %s", t->bad);
     if (wonder_holder(g, W_HALL) == g->now) SAY(m->note, "The Hall of Laws: it begins next turn.");
     else SAY(m->note, "%d turns of unrest: nothing made or learned.", UNREST_TURNS);
     SAY(m->foot, menu_value(m) >= 0 ? "A:change  B:close" : "B:close");
@@ -607,6 +603,7 @@ void menu_help(Menu *m)
     menu_clear(m, "Help");
     for (int i = 0; i < HELP_TOPICS; i++) menu_add(m, i, true, "%s", help_topic(i));
     menu_move(m, 0);
+    if (m->lines[m->at].value == HELP_WINNING) SAY(m->note, "Upright marks: the best of the rivals you know.");
     SAY(m->foot, "B:close");
 }
 

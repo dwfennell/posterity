@@ -3,6 +3,7 @@
 
 #include <libdragon.h>
 #include <string.h>
+#include "book_pages.h"
 #include "city_card.h"
 #include "help.h"
 #include "labels.h"
@@ -32,8 +33,8 @@
 #define BOTTOM_WORDS 221    // and the first of the two in the bottom one
 #define RGB(pal) RGBA32((pal) >> 16 & 255, (pal) >> 8 & 255, (pal) & 255, 255)
 
-enum { STYLE_PLAIN, STYLE_FAINT, STYLE_GOLD, STYLE_FOOD, STYLE_PRODUCTION, STYLE_TRADE, STYLE_INK, STYLE_SOFT, STYLE_LOCKED, STYLE_HEART };
-static const uint32_t STYLE[] = {PAL_SNOW, PAL_FAINT, PAL_CURSOR, PAL_FOOD, PAL_PRODUCTION, PAL_TRADE, PAL_INK, PAL_SOFT, PAL_LOCKED, PAL_TEAM0};
+enum { STYLE_PLAIN, STYLE_FAINT, STYLE_GOLD, STYLE_FOOD, STYLE_PRODUCTION, STYLE_TRADE, STYLE_INK, STYLE_SOFT, STYLE_LOCKED, STYLE_HEART, STYLE_COIN, STYLE_SCIENCE };
+static const uint32_t STYLE[] = {PAL_SNOW, PAL_FAINT, PAL_CURSOR, PAL_FOOD, PAL_PRODUCTION, PAL_TRADE, PAL_INK, PAL_SOFT, PAL_LOCKED, PAL_TEAM0, PAL_MARK, PAL_RIVER_LT};
 static const uint32_t TEAM[] = {PAL_TEAM0, PAL_TEAM1, PAL_TEAM2, PAL_TEAM3};
 static const uint32_t TEAM_DARK[] = {PAL_TEAM0_DK, PAL_TEAM1_DK, PAL_TEAM2_DK, PAL_TEAM3_DK};
 
@@ -101,8 +102,8 @@ static void draw_shape(const Item *t)
     fill(t, t->x0, t->y0 + r, t->x1, t->y1 - r);
 }
 
-// Pictures among the letters, a little wider than one: a sword, a shield, a boot, a target, a plane and a heart.
-static const char ICONS[] = "{}`~\\|";
+// Pictures among the letters, a little wider than one: a sword, a shield, a boot, a target, a plane, a heart, a hammer, a coin and a flask.
+static const char ICONS[] = "{}`~\\|@$;";
 
 static void draw_letters(const Item *t)
 {
@@ -228,7 +229,7 @@ static void text(int x, int y, int style, const char *words)
     while (words[i]) {
         uint32_t pal;
         if (strchr(ICONS, words[i])) {
-            static const uint8_t COLORS[] = {STYLE_PRODUCTION, STYLE_TRADE, STYLE_FOOD, STYLE_SOFT, STYLE_SOFT, STYLE_HEART};
+            static const uint8_t COLORS[] = {STYLE_PRODUCTION, STYLE_TRADE, STYLE_FOOD, STYLE_SOFT, STYLE_SOFT, STYLE_HEART, STYLE_PRODUCTION, STYLE_COIN, STYLE_SCIENCE};
             letters(x + from * LETTER, y, style, &words[from], i - from);
             letters(x + i * LETTER, y, COLORS[strchr(ICONS, words[i]) - ICONS], &words[i], 1);
             from = ++i;
@@ -369,6 +370,7 @@ static void list_line(const Menu *m, int i, int x, int y)
 static struct { int type, team, x, y; } faces[1];           // portraits go on top, after the shapes and words
 static int face_count;
 #define FACE_LEADER -1              // as a type: the leader of the people `team`
+#define FACE_WONDER -2              // the wonder `team`, as it stands on the map
 
 static void leader(const RivalCard *c, int player, int x, int y)
 {
@@ -481,12 +483,158 @@ static void draw_tabs(const Menu *m, int player)
     }
 }
 
+static void small_middle(int x, int y, int style, const char *words) { small(x - small_width(words) / 2, y, style, words); }
+
+// A band behind the line that is chosen, for pages with lines of their own height.
+static void chosen_band(int x0, int y0, int x1, int y1)
+{
+    shape(FLAT, x0, y0, x1, y1, ALL_ROUND, 2, PAL_CHOSEN_LT);
+    shape(FLAT, x0 + 1, y0 + 1, x1 - 1, y1 - 1, ALL_ROUND, 1, PAL_CHOSEN);
+}
+
+// --- How to rule: a table, and what the chosen one would bring ---
+
+#define RULE_HIGH 13
+#define RULE_TOP (BOOK_PAGE + 24)
+static void change(int x, int y, const char *icon, const char *name, const int amount[2], bool sign, bool same)
+{
+    char words[24];
+    text(x, y, STYLE_PLAIN, icon);
+    small(x + 11, y, STYLE_SOFT, name);
+    snprintf(words, sizeof words, sign ? "%+d" : "%d", amount[0]);
+    text(x + 46, y, STYLE_PLAIN, words);
+    if (same) return;
+    x += 46 + ((int)strlen(words) + 1) * LETTER;
+    text(x, y, STYLE_FAINT, ">");
+    snprintf(words, sizeof words, sign ? "%+d" : "%d", amount[1]);
+    text(x + 2 * LETTER, y, amount[1] > amount[0] ? STYLE_FOOD : amount[1] < amount[0] ? STYLE_HEART : STYLE_PLAIN, words);
+}
+
+static void draw_rule(const Menu *m, const Game *g)
+{
+    static const struct { const char *icon, *name; int8_t effect; } COLUMNS[] = {{"{", "fight", EFFECT_FIGHT}, {"@", "make", EFFECT_PRODUCTION}, {"$", "gold", EFFECT_GOLD}, {";", "learn", EFFECT_SCIENCE}, {"}", "free", -1}};
+    RulePage page;
+    char words[16];
+    rule_page(g, m->at, &page);
+    int left = BOOK_LEFT + 10, first = left + 98, apart = 29, tags = first + 5 * apart - 10;
+    for (int c = 0; c < 5; c++) {
+        text(first + c * apart - 4, BOOK_PAGE + 10, STYLE_PLAIN, COLUMNS[c].icon);
+        small_middle(first + c * apart, BOOK_PAGE + 20, STYLE_SOFT, COLUMNS[c].name);
+    }
+    for (int i = 0; i < GOVERNMENTS; i++) {
+        const RuleRow *r = &page.rows[i];
+        int y = RULE_TOP + i * RULE_HIGH, line = y + 9;
+        bool locked = r->state == RULE_LOCKED;
+        if (i == m->at) chosen_band(BOOK_LEFT + 6, y, BOOK_RIGHT - 6, y + RULE_HIGH - 1);
+        text(left, line, i == m->at ? STYLE_GOLD : locked ? STYLE_FAINT : STYLE_PLAIN, GOVERNMENT[i].name);
+        for (int c = 0; c < 5; c++) {
+            int amount = COLUMNS[c].effect < 0 ? r->free_units : r->percent[COLUMNS[c].effect], usual = COLUMNS[c].effect < 0 ? FREE_UNITS : 0;
+            snprintf(words, sizeof words, COLUMNS[c].effect < 0 ? "%d" : amount ? "%+d" : "-", amount);
+            text(first + c * apart - (int)strlen(words) * LETTER / 2, line, amount > usual ? STYLE_FOOD : amount < usual ? STYLE_HEART : STYLE_FAINT, words);
+        }
+        if (r->state == RULE_NOW || r->state == RULE_COMING) {
+            int right = tags + small_width(r->tag) + 6;
+            shape(FLAT, tags, line - 8, right, line + 3, ALL_ROUND, 2, PAL_INK);
+            shape(FLAT, tags + 1, line - 7, right - 1, line + 2, ALL_ROUND, 1, r->state == RULE_NOW ? PAL_FOREST : PAL_OCEAN);
+            small(tags + 3, line, STYLE_PLAIN, r->tag);
+        } else if (locked) small(tags, line, STYLE_FAINT, r->tag);
+    }
+    int y = RULE_TOP + GOVERNMENTS * RULE_HIGH + 2;
+    box(left, y, BOOK_RIGHT - 10, y + 1, PAL_STONE_DK);
+    change(left, y + 13, "$", "Gold", page.gold, true, page.same);
+    change(left + 138, y + 13, ";", "Science", page.science, false, page.same);
+    small(left, y + 24, STYLE_SOFT, "In percent. Free: soldiers each city keeps for nothing.");
+}
+
+// --- Cities: what each brings and how far along its work is ---
+
+#define CITY_HIGH 11
+static void draw_cities_page(const Menu *m, const Game *g, int y)
+{
+    static const struct { const char *name; int x, style; } COLUMNS[] = {{"size", 112, STYLE_SOFT}, {"food", 138, STYLE_FOOD}, {"make", 164, STYLE_PRODUCTION}, {"trade", 194, STYLE_TRADE}};
+    int left = BOOK_LEFT + 10, work = 206, end = BOOK_RIGHT - 18;
+    if (!m->count) { text(left, y + 12, STYLE_FAINT, "No cities yet. Settlers found them."); return; }
+    for (int c = 0; c < 4; c++) small(COLUMNS[c].x - small_width(COLUMNS[c].name), y + 6, COLUMNS[c].style, COLUMNS[c].name);
+    small(work, y + 6, STYLE_SOFT, "making");
+    y += 10;
+    for (int i = m->top; i < m->count && i < m->top + MENU_ROWS; i++, y += CITY_HIGH) {
+        CityRow row;
+        char words[12];
+        city_row(g, m->lines[i].value, &row);
+        if (i == m->at) chosen_band(BOOK_LEFT + 6, y - 1, BOOK_RIGHT - 6, y + CITY_HIGH);
+        text(left, y + 8, i == m->at ? STYLE_GOLD : STYLE_PLAIN, city_name(g, m->lines[i].value));
+        const int amounts[] = {row.people, row.food, row.production, row.trade};
+        for (int c = 0; c < 4; c++) {
+            snprintf(words, sizeof words, c == 1 ? "%+d" : "%d", amounts[c]);
+            text(COLUMNS[c].x - (int)strlen(words) * LETTER, y + 8, c == 1 && row.food < 0 ? STYLE_HEART : COLUMNS[c].style, words);
+        }
+        small(work, y + (row.idle ? 8 : 6), row.idle ? STYLE_GOLD : STYLE_SOFT, row.making);
+        if (!row.idle) {
+            box(work, y + 8, end, y + 9, PAL_STONE_DK);
+            box(work, y + 8, work + (end - work) * row.made / 100, y + 9, PAL_PRODUCTION);
+        }
+    }
+}
+
+// --- Wonders: whose each is at a glance, and the chosen one in full ---
+
+#define WONDER_CARD 172
+#define WONDER_PICTURE 64
+static void wrapped(int x, int y, int style, const char *words, int width, int rows);
+static void draw_wonders(const Menu *m, const Game *g, int y)
+{
+    int left = BOOK_LEFT + 10;
+    WonderCard card;
+    for (int i = m->top; i < m->count && i < m->top + MENU_ROWS; i++) {
+        int line = y + (i - m->top) * LINE;
+        wonder_card(g, m->lines[i].value, &card);
+        bool built = card.holder != NOBODY;
+        if (i == m->at) chosen_band(BOOK_LEFT + 6, line - 1, WONDER_CARD - 10, line + LINE);
+        shape(FLAT, left, line + 1, left + 7, line + 8, ALL_ROUND, 1, PAL_INK);
+        if (built || card.open) shape(FLAT, left + 1, line + 2, left + 6, line + 7, 0, 0, !built ? PAL_FOG_LT : card.met ? team(TEAM, card.holder) : PAL_STONE_DK);
+        text(left + 11, line + 8, i == m->at ? STYLE_GOLD : built || card.open ? STYLE_PLAIN : STYLE_FAINT, WONDERS_OF_THE_WORLD[m->lines[i].value].name);
+    }
+    wonder_card(g, m->lines[m->at].value, &card);
+    int right = BOOK_RIGHT - 10, middle = (WONDER_CARD + right) / 2, top = y + 1;
+    box(WONDER_CARD - 6, BOOK_PAGE + 18, WONDER_CARD - 5, BOOK_END - 6, PAL_STONE_DK);
+    faces[face_count++] = (typeof(*faces)){FACE_WONDER, m->lines[m->at].value, middle - WONDER_PICTURE / 2, top};
+    y = top + WONDER_PICTURE + 12;
+    int wide = small_width(card.state) + 6;
+    shape(FLAT, middle - wide / 2 - 1, y - 8, middle + wide / 2 + 1, y + 3, ALL_ROUND, 2, PAL_INK);
+    shape(FLAT, middle - wide / 2, y - 7, middle + wide / 2, y + 2, ALL_ROUND, 1, card.holder == NOBODY ? (card.open ? PAL_FOREST : PAL_STONE_DK) : card.met ? team(TEAM_DARK, card.holder) : PAL_STONE_DK);
+    small_middle(middle, y, STYLE_PLAIN, card.state);
+    wrapped(WONDER_CARD, y + 13, STYLE_SOFT, card.help, 25, 4);
+}
+
+// --- The ways to win, as far as you have come: a bar for you, and a mark for the best of the others ---
+
+#define WIN_HIGH 28
+#define WIN_WORDS 48                // for how far you are
+static void draw_ways(const Game *g, int x, int y)
+{
+    WinBar ways[WAYS_TO_WIN];
+    int right = BOOK_RIGHT - 12;
+    win_bars(g, ways);
+    for (int w = 0; w < WAYS_TO_WIN; w++) {
+        const WinBar *b = &ways[w];
+        int top = y + w * WIN_HIGH, start = x + 78, wide = right - WIN_WORDS - start;
+        text(x, top + 8, STYLE_GOLD, b->name);
+        shape(FLAT, start - 1, top, start + wide + 1, top + 9, ALL_ROUND, 2, PAL_INK);
+        if (b->percent) box(start + 1, top + 2, start + 1 + (wide - 2) * b->percent / 100, top + 7, team(TEAM, g->now));
+        if (b->rival != NOBODY) box(start + (wide - 3) * b->best / 100, top - 1, start + (wide - 3) * b->best / 100 + 3, top + 10, team(TEAM, b->rival));
+        small(start + wide + 5, top + 7, STYLE_PLAIN, b->mine);
+        small(x, top + 17, STYLE_SOFT, b->how[0]);
+        if (b->how[1][0]) small(x, top + 17 + SMALL_LINE - 1, STYLE_SOFT, b->how[1]);
+    }
+}
+
 static void draw_help(const Menu *m, const Game *g)
 {
     HelpPage page;
     help_page(&page, g, m->at);
     int split = BOOK_LEFT + 4 + TOPICS_WIDE, x = split + 8, y = BOOK_PAGE + 10;
     box(split, BOOK_PAGE + 2, split + 1, BOOK_END - 6, PAL_STONE_DK);
+    if (m->at == HELP_WINNING) { draw_ways(g, x, BOOK_PAGE + 6); return; }
     text(x, y, STYLE_GOLD, page.title);
     y += 4;
     for (int i = 0; i < page.count; i++) {
@@ -604,12 +752,15 @@ static void draw_book(const Menu *m, const Game *g)
         box(x, y + 3, BOOK_RIGHT - 10, y + 4, PAL_STONE_DK);
         y += 8;
     }
-    bool rivals = m->tab == RIVALS_TAB, map = m->tab == WORLD_TAB;
+    bool rivals = m->tab == RIVALS_TAB, map = m->tab == WORLD_TAB, rule = m->tab == RULE_TAB, cities = m->tab == CITIES_TAB, wonders = m->tab == WONDERS_TAB, own = rivals || map || rule || cities || wonders;
     int line = rivals ? RIVAL_HIGH : LINE;
     if (rivals) draw_rivals(m, g, y);
     else if (map) draw_world(m, g);
+    else if (rule) draw_rule(m, g);
+    else if (cities) draw_cities_page(m, g, y);
+    else if (wonders) draw_wonders(m, g, y), right = WONDER_CARD - 8;
     else if (m->count) chosen_line(BOOK_LEFT + 6, y + (m->at - m->top) * LINE - 1, right);
-    for (int i = m->top; !rivals && !map && i < m->count && i < m->top + MENU_ROWS; i++) list_line(m, i, x, y + (i - m->top) * LINE + 8);
+    for (int i = m->top; !own && i < m->count && i < m->top + MENU_ROWS; i++) list_line(m, i, x, y + (i - m->top) * LINE + 8);
     if (m->top > 0) text(right - 9, y + 8, STYLE_FAINT, "^");
     if (m->top + MENU_ROWS < m->count) text(right - 9, y + (MENU_ROWS - 1) * LINE + 8, STYLE_FAINT, "v");
     if (m->about[0][0]) {
@@ -1182,7 +1333,8 @@ void hud_draw(const Game *shown, const Player *p, const Game *now, Camera cam, c
     if (p->tip && !busy) { draw_tip(p, now->now); drawing.tech = -1; }         // its picture would lie on top
     show_items();
     for (int i = 0; i < face_count; i++) {
-        if (faces[i].type == FACE_LEADER) portrait_leader(faces[i].team, faces[i].x, faces[i].y);
+        if (faces[i].type == FACE_WONDER) map_view_wonder(faces[i].team, faces[i].x, faces[i].y);
+        else if (faces[i].type == FACE_LEADER) portrait_leader(faces[i].team, faces[i].x, faces[i].y);
         else portrait_unit(now, faces[i].type, faces[i].team, faces[i].x, faces[i].y);
     }
     show_world(cam);

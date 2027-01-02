@@ -106,6 +106,9 @@ void player_news(Player *p, const Game *g);                         // before a 
 void player_tell(Player *p, const char *message);                   // adds a line to the news
 #define BOOK_TABS 7
 #define WORLD_TAB 2
+#define CITIES_TAB 3
+#define WONDERS_TAB 5
+#define RULE_TAB 6
 #define RIVALS_TAB 4                                                // counted from 1, as in Menu
 const char *book_tab(int tab);                                      // the names along the top of the menu
 int player_made(const Player *p, const Game *g);                    // what the city on the screen has just finished, or ITEM_NONE

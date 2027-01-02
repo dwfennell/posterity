@@ -99,6 +99,10 @@ glyph("|", ".##.##. ####### ####### ####### .#####. ..###.. ...#...")        # h
 glyph("`", ".###... .###... .###... .###... .#####. ####### #######")        # moves: a boot
 glyph("~", "..###.. .#...#. #..#..# #.###.# #..#..# .#...#. ..###..")        # shoots: a target
 glyph("\\", "...#... ...#... ..###.. ####### ####### ...#... ..###..")     # flies: a plane
+# And what a city brings.
+glyph("@", ".#####. .###### .#####. ...#... ...#... ...#... ...#...")        # production: a hammer
+glyph("$", "..###.. .#...#. #..#..# #.##..# #..#..# .#...#. ..###..")        # gold: a coin
+glyph(";", ".#####. ..#.#.. ..#.#.. .#...#. .#####. ####### .#####.")        # science: a flask
 
 # The small letters, for what lies on the map: city names, news and the card about the land.
 # Each is as wide as it is drawn. Row 0 is the top of a capital, 5 the line, 6 and 7 hang below.

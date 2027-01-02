@@ -759,3 +759,16 @@ void map_view_scene(int team, int people, int other, bool coast, int x, int y)
     for (int i = 0; i < 5; i++) drawlist_add(pixels[THINGS[i].sprite], colors[THINGS[i].sprite][0], OBJECT_H, x + THINGS[i].x, y + THINGS[i].y - up);
     drawlist_end();
 }
+
+void map_view_wonder(int wonder, int x, int y)
+{
+    int left = (x + CENTER_X) / 2, top = (y + CENTER_Y) / 2, sprite = SPR_WONDER + wonder;
+    rdpq_set_mode_standard();               // nothing can be made larger in copy mode
+    rdpq_mode_combiner(RDPQ_COMBINER_TEX);
+    rdpq_mode_alphacompare(1);
+    rdpq_mode_tlut(TLUT_RGBA16);
+    drawlist_begin(true);
+    drawlist_add(pixels[SPR_GRASS], colors[SPR_GRASS][0], TILE_H, left, top + OBJECT_H - TILE_H);
+    drawlist_add(pixels[sprite], colors[sprite][0], OBJECT_H, left, top);
+    drawlist_end();
+}
