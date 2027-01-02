@@ -95,11 +95,11 @@ int main(int argc, char **argv)
         snprintf(name, sizeof name, "%s.%d", argv[5], j);
         f = mode ? fopen(name, "wb") : NULL;
         for (int i; (i = __sync_fetch_and_add(&shared[0], 1)) < games;) {
-            int seed = first + i, place = MAPS[i % 12];
+            int seed = first + i / 2, place = MAPS[i / 2 % 12];         // each world twice, with the seats changed
             game_setup_with(&g, &(GameSetup){.seed = seed, .players = 4, .difficulty = 2, .world = tool_world(place), .size = tool_size(place), .people = {ANYONE, ANYONE, ANYONE, ANYONE}});
             g.players[0].human = 0;
-            learners = 15 & ~SEATINGS[seed % 6];
-            dice = seed * 2654435761u | 1;
+            learners = i % 2 ? SEATINGS[seed % 6] : 15 & ~SEATINGS[seed % 6];
+            dice = (first + i) * 2654435761u | 1;
             memset(count, 0, sizeof count);
             while (!g.win_kind) game_end_turn(&g);
             bool won = learners >> g.winner & 1;

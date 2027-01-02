@@ -76,7 +76,7 @@ def train(rounds, games, trust=0.97, step_kl=0.012):
     else: mind.save()
     if begun and os.path.exists(TEACHER): teacher.load_state_dict(torch.load(TEACHER))
     mind.to(dev), teacher.to(dev)
-    learn, teach = torch.optim.Adam(mind.parameters(), 3e-3), torch.optim.Adam(teacher.parameters(), 1e-3)
+    learn, teach = torch.optim.Adam(mind.parameters(), 1.5e-3), torch.optim.Adam(teacher.parameters(), 1e-3)
     first = int(time.time()) % 1000000 * 1000
     for r in range(rounds):
         t0 = time.time()
@@ -125,7 +125,7 @@ def train(rounds, games, trust=0.97, step_kl=0.012):
         mind.save(), torch.save({k: v.cpu() for k, v in teacher.state_dict().items()}, TEACHER)
         print(f'{r:4d} trying wins {rate * 100:.1f}%  teacher {loss.item():.3f}  moved {moved:.4f}  {n} choices  played {t1 - t0:.0f}s learned {time.time() - t1:.0f}s', flush=True)
         if r % 10 == 9:
-            print('     test', play(5_000_000, 1200, False)[1], flush=True)
+            print('     test', play(5_000_000, 2400, False)[1], flush=True)
             os.system(f'cp {MIND} {OUT}/mind-{int(time.time())}.bin')
 
 

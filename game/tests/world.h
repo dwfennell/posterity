@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../src/rules/ai.h"
+#include "../src/rules/ai_mind.h"
 #include "../src/rules/city.h"
 #include "../src/rules/combat.h"
 #include "../src/rules/game.h"
@@ -23,6 +24,7 @@ static Game g;
 static inline void world(void)
 {
     memset(&g, 0, sizeof g);
+    mind_silent = true;                     // what it learned was learned in real worlds
     for (int y = 0; y < MAP_SIZE; y++) for (int x = 0; x < MAP_SIZE; x++) g.tiles[y][x] = (Tile){.terrain = T_GRASS, .city = NO_CITY};
     g.turn = 1;
     g.rng = 7;

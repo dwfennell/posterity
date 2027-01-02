@@ -169,16 +169,16 @@ extern const TraitInfo TRAIT[TRAITS];
     [INDUSTRIOUS] = {"Industrious", 16, "Cities make things faster", "Tall cities, and wonders"}, \
     [PIONEERING]  = {"Pioneering", 9, "Settlers and workers cost less", "Settles every open place"}, \
     [STEADFAST]   = {"Steadfast", 20, "Soldiers defend harder", "Slow to anger, slow to forgive"}, \
-    [FERTILE]     = {"Fertile", 10, "Cities need less food to grow", "Big cities, all well fed"}, \
+    [FERTILE]     = {"Fertile",  8, "Cities need less food to grow", "Big cities, all well fed"}, \
     [DISCIPLINED] = {"Disciplined", 13, "Soldiers cost less to make", "Waits, then takes from the weak"} }
 
 // Each people has two. The first is also what they are known for, and how they play as rivals.
 typedef struct { const char *name; uint8_t traits[2]; } PeopleInfo;
 extern const PeopleInfo PEOPLE[PEOPLES];
 #define PEOPLE_TABLE { \
-    [ASHFOLK]     = {"Ashfolk", {FIERCE, INDUSTRIOUS}}, \
+    [ASHFOLK]     = {"Ashfolk", {FIERCE, STEADFAST}}, \
     [TIDEWARDENS] = {"Tidewardens", {MERCHANT, PIONEERING}}, \
-    [OAKHOLDERS]  = {"Oakholders", {SCHOLARLY, STEADFAST}}, \
+    [OAKHOLDERS]  = {"Oakholders", {SCHOLARLY, INDUSTRIOUS}}, \
     [STONEKIN]    = {"Stonekin", {INDUSTRIOUS, MERCHANT}}, \
     [SUNFIELDERS] = {"Sunfielders", {PIONEERING, FERTILE}}, \
     [FROSTMERE]   = {"Frostmere", {STEADFAST, DISCIPLINED}}, \
@@ -350,7 +350,7 @@ extern const GovernmentInfo GOVERNMENT[GOVERNMENTS];
 #define LAUNCH_COST 1200
 #endif
 #ifndef PART_COST
-#define PART_COST 6750
+#define PART_COST 8400
 #endif
 #ifndef SHIP_TURNS
 #define SHIP_TURNS 10               // on its way

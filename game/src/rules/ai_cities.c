@@ -464,14 +464,20 @@ int ai_pick_item(const Game *g, int city, bool soldiers)
     }
 #undef OFFER
     offered[MIND_WEALTH] = spare, wanted_by[MIND_WEALTH] = LEAST_WORTH;
-#ifdef LEARN
-    if (soldiers) {
+    if (soldiers) {                         // what many games have taught it, on top; not for people who let a city run itself
         MindStock m = {have.of[U_WORKER], have.of[U_SETTLER], have.soldiers, have.shooters, boats_in(&have), have.of[U_WAR_GALLEY] + have.of[U_FRIGATE] + have.of[U_IRONCLAD] + have.of[U_DESTROYER] + have.of[U_BATTLESHIP],
                        have.of[U_CARAVAN], have.of[U_FIGHTER] + have.of[U_BOMBER] + have.of[U_STEALTH]};
+#ifdef LEARN
         int kind = learn_choose(g, city, &m, offered, wanted_by);
         if (kind >= 0) return offered[kind];
-    }
+#else
+        uint8_t facts[MIND_FACTS];
+        int wishes[MIND_KINDS];
+        mind_facts(g, city, &m, facts);
+        mind_wishes(facts, wishes);
+        for (int k = 0; k < MIND_KINDS; k++) if (offered[k] != ITEM_NONE && !mind_silent) wanted_by[k] += wishes[k];
 #endif
+    }
     int best = MIND_WEALTH;
     for (int k = 0; k < MIND_KINDS; k++) if (offered[k] != ITEM_NONE && wanted_by[k] > wanted_by[best]) best = k;
     return offered[best];
